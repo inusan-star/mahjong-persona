@@ -1,0 +1,9 @@
+# Mypy
+.mypy_cache/
+
+# Python
+__pycache__/
+*.egg-info/
+
+# Tools
+/mjx-convert/
