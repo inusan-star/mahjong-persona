@@ -24,3 +24,22 @@ make install
 pip install .
 cd ..
 ```
+
+## Data Preparation
+
+### 1. Place mjlog Files
+
+Download Tenhou `.mjlog` files and place them into the `data/mjlogs/` directory, organized by year. For project reproducibility, the `data/meta/` directory contains yearly ID lists (`mjlog_list_{YYYY}.txt`) that specify the `.mjlog` files used in this project.
+
+```bash
+mkdir -p data/mjlogs/{2016..2025}
+# Place .mjlog files into their respective year directories
+```
+
+### 2. Convert mjlog to JSON
+
+Convert the `.mjlog` files to JSON format using the `mjx-convert` tool. The output files will be generated in the `data/json_logs/` directory.
+
+```bash
+python src/data/convert_mjlog.py
+```
