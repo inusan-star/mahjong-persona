@@ -18,7 +18,7 @@ conda activate mahjong-persona
 Clone and install our custom fork of the [official mjx-convert](https://github.com/mjx-project/mjx-convert), which is required for log conversion.
 
 ```bash
-git clone -b mahjong-imitator --single-branch https://github.com/inusan-star/mjx-convert.git
+git clone -b mahjong --single-branch https://github.com/inusan-star/mjx-convert.git
 cd mjx-convert
 make install
 pip install .
