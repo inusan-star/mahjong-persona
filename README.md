@@ -41,5 +41,5 @@ mkdir -p data/mjlogs/{2016..2025}
 Convert the `.mjlog` files to JSON format using the `mjx-convert` tool. The output files will be generated in the `data/json_logs/` directory.
 
 ```bash
-python src/data/convert_mjlog.py
+python src/data/converter.py
 ```
