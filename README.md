@@ -43,3 +43,19 @@ Convert the `.mjlog` files to JSON format using the `mjx-convert` tool. The outp
 ```bash
 python src/data/converter.py
 ```
+
+### 3. Initialize Database Schema
+
+Initialize the DuckDB database. The output database file will be generated at `data/db/mahjong.duckdb`.
+
+```bash
+python src/db/schema.py
+```
+
+### 4. JSON Ingestion into Database
+
+Ingest the converted JSON files into DuckDB to populate the `games`, `game_results`, and `round_player_stats` tables.
+
+```bash
+python src/db/ingestor.py
+```
