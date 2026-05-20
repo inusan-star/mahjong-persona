@@ -180,6 +180,11 @@ def _process_single_json(json_path: Path) -> Optional[dict]:
     }
 
 
+def _escape_sql_string(value: str) -> str:
+    """Escape SQL string literals."""
+    return value.replace("'", "''")
+
+
 def _insert_batch(
     conn: duckdb.DuckDBPyConnection,
     games_buffer: list[tuple],
@@ -188,22 +193,75 @@ def _insert_batch(
 ) -> None:
     """Insert batched data into DuckDB."""
     if games_buffer:
-        conn.executemany(
-            "INSERT INTO games VALUES (?, ?, ?) ON CONFLICT (game_id) DO NOTHING",
-            games_buffer,
+        values = ", ".join(
+            [
+                (f"('{_escape_sql_string(game_id)}', " f"{game_type}, " f"'{played_at}')")
+                for game_id, game_type, played_at in games_buffer
+            ]
         )
+
+        conn.execute(f"""
+            INSERT INTO games
+            VALUES {values}
+            ON CONFLICT (game_id) DO NOTHING
+            """)
 
     if results_buffer:
-        conn.executemany(
-            "INSERT INTO game_results VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT (game_id, player_name) DO NOTHING",
-            results_buffer,
+        values = ", ".join(
+            [
+                (
+                    f"('{_escape_sql_string(game_id)}', "
+                    f"'{_escape_sql_string(player_name)}', "
+                    f"{is_ai}, "
+                    f"{seat_index}, "
+                    f"{final_score}, "
+                    f"{rank})"
+                )
+                for game_id, player_name, is_ai, seat_index, final_score, rank in results_buffer
+            ]
         )
 
+        conn.execute(f"""
+            INSERT INTO game_results
+            VALUES {values}
+            ON CONFLICT (game_id, player_name) DO NOTHING
+            """)
+
     if stats_buffer:
-        conn.executemany(
-            "INSERT INTO round_player_stats VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT (game_id, round_index, player_name) DO NOTHING",
-            stats_buffer,
+        values = ", ".join(
+            [
+                (
+                    f"('{_escape_sql_string(game_id)}', "
+                    f"{round_index}, "
+                    f"'{_escape_sql_string(player_name)}', "
+                    f"{is_ai}, "
+                    f"{did_call}, "
+                    f"{did_riichi}, "
+                    f"{is_win}, "
+                    f"{win_score}, "
+                    f"{is_deal_in}, "
+                    f"{deal_in_score})"
+                )
+                for (
+                    game_id,
+                    round_index,
+                    player_name,
+                    is_ai,
+                    did_call,
+                    did_riichi,
+                    is_win,
+                    win_score,
+                    is_deal_in,
+                    deal_in_score,
+                ) in stats_buffer
+            ]
         )
+
+        conn.execute(f"""
+            INSERT INTO round_player_stats
+            VALUES {values}
+            ON CONFLICT (game_id, round_index, player_name) DO NOTHING
+            """)
 
 
 def run_ingestion(years: list[int]) -> None:
@@ -231,7 +289,7 @@ def run_ingestion(years: list[int]) -> None:
         # Conversion execution
         with mp.Pool(processes=config.NUM_PROCESSES) as pool:
             with tqdm(total=len(json_files), desc=f"Ingesting [{year_str}]", unit="game") as pbar:
-                for data in pool.imap(_process_single_json, json_files):
+                for data in pool.imap(_process_single_json, json_files, chunksize=config.CHUNK_SIZE):
                     pbar.update(1)
 
                     if not data:
@@ -252,7 +310,9 @@ def run_ingestion(years: list[int]) -> None:
         # Insert remaining buffer
         _insert_batch(conn, games_buffer, results_buffer, stats_buffer)
 
+    # Close DuckDB connection
     conn.close()
+
     logging.info("Successfully ingested all JSON data into DuckDB.")
 
 

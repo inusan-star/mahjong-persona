@@ -1,4 +1,3 @@
-import os
 from pathlib import Path
 
 # ----- Path Settings -----
@@ -14,6 +13,7 @@ DB_DIR = DATA_DIR / "db"
 DB_PATH = DB_DIR / "mahjong.duckdb"
 
 # ----- Execution Settings -----
-NUM_PROCESSES = os.cpu_count()
+NUM_PROCESSES = 16
 SUBPROCESS_TIMEOUT = 60
+CHUNK_SIZE = 100
 DB_BATCH_SIZE = 1000
