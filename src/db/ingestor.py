@@ -26,6 +26,22 @@ def _parse_game_metadata(game_id: str) -> Optional[tuple[int, datetime.datetime]
         return None
 
 
+def _is_target_rule(game_type: int) -> bool:
+    """
+    Determine whether the rule is a target.
+    """
+    # Target: Human vs Human, Red tiles, Open Tanyao, East-South, 4-player, Normal speed, Houou Table
+    return (
+        (game_type & 0x01) != 0
+        and (game_type & 0x02) == 0
+        and (game_type & 0x04) == 0
+        and (game_type & 0x08) != 0
+        and (game_type & 0x10) == 0
+        and (game_type & 0x40) == 0
+        and (game_type & 0xA0) == 0xA0
+    )
+
+
 def _extract_round_events(events: list[dict]) -> tuple[dict[int, bool], dict[int, bool]]:
     """Extract call and riichi events for each player."""
     did_call = {0: False, 1: False, 2: False, 3: False}
@@ -102,6 +118,10 @@ def _process_single_json(json_path: Path) -> Optional[dict]:
         return None
 
     game_type, played_at = metadata
+
+    # Filter by target rule
+    if not _is_target_rule(game_type):
+        return None
 
     # Read JSON file content
     try:
