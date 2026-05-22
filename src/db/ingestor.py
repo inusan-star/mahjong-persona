@@ -27,9 +27,7 @@ def _parse_game_metadata(game_id: str) -> Optional[tuple[int, datetime.datetime]
 
 
 def _is_target_rule(game_type: int) -> bool:
-    """
-    Determine whether the rule is a target.
-    """
+    """Determine whether the rule is a target."""
     # Target: Human vs Human, Red tiles, Open Tanyao, East-South, 4-player, Normal speed, Houou Table
     return (
         (game_type & 0x01) != 0
