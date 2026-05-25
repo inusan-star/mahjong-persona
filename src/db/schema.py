@@ -64,4 +64,4 @@ if __name__ == "__main__":
     config.DB_DIR.mkdir(parents=True, exist_ok=True)
 
     # Database schema initialization execution
-    init_db(str(config.DB_PATH))
+    init_db(str(config.MAHJONG_DB_PATH))

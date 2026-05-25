@@ -287,7 +287,7 @@ def run_ingestion(years: list[int]) -> None:
     logging.info("Starting JSON data ingestion into DuckDB...")
 
     # Connect to DuckDB
-    conn = duckdb.connect(str(config.DB_PATH))
+    conn = duckdb.connect(str(config.MAHJONG_DB_PATH))
 
     # Year-by-year ingestion execution
     for year in years:
