@@ -86,7 +86,7 @@ def run_calculation() -> None:
         )
 
         # Volume filtering statistics
-        round_thresholds = [0, 1000, 2000, 10000, 5000, 20000, 50000]
+        round_thresholds = [0, 1000, 2000, 5000, 10000, 20000, 50000]
         filtering_rows = []
         for round_threshold in round_thresholds:
             filtering_rows.append(
