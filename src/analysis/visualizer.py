@@ -183,17 +183,20 @@ def plot_gmm_clusters_scatter() -> None:
     logging.info("Plotting GMM clusters scatter...")
 
     def _draw_ellipse(center_coords: np.ndarray, covariance_matrix: np.ndarray, ax: plt.Axes, **kwargs) -> None:
+        scale = np.sqrt(-2 * np.log(0.05))
+
         if covariance_matrix.shape == (2, 2):
             eigenvalues, eigenvectors = np.linalg.eigh(covariance_matrix)
             descending_order = eigenvalues.argsort()[::-1]
             eigenvalues = eigenvalues[descending_order]
             eigenvectors = eigenvectors[:, descending_order]
             rotation_angle = np.degrees(np.arctan2(*eigenvectors[:, 0][::-1]))
-            ellipse_width, ellipse_height = 4 * np.sqrt(eigenvalues)
+            ellipse_width, ellipse_height = 2 * scale * np.sqrt(eigenvalues)
 
         else:
             rotation_angle = 0
-            ellipse_width, ellipse_height = 4 * np.sqrt(covariance_matrix), 4 * np.sqrt(covariance_matrix)
+            ellipse_width = 2 * scale * np.sqrt(covariance_matrix[0])
+            ellipse_height = 2 * scale * np.sqrt(covariance_matrix[1])
 
         ellipse_patch = Ellipse(
             xy=(float(center_coords[0]), float(center_coords[1])),
