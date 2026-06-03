@@ -37,7 +37,7 @@ def calculate_process_metrics(df_raw: pd.DataFrame) -> pd.DataFrame:
     # Extract final metrics columns
     metrics_cols = ["player_name"] + config.PROCESS_METRICS_COLS
 
-    return df[metrics_cols].reset_index(drop=True)
+    return df[metrics_cols].sort_values("player_name", ascending=False).reset_index(drop=True)
 
 
 def run_calculation() -> None:

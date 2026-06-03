@@ -23,7 +23,7 @@ def reduce_dimensions(df_metrics: pd.DataFrame) -> tuple:
 
     # Fit full PCA to extract variance metrics
     logging.info("Fitting full PCA to extract variance metrics...")
-    pca_full = PCA()
+    pca_full = PCA(random_state=config.RANDOM_SEED)
     pca_full.fit(standardized_features)
 
     # Apply geometric constraint
@@ -31,7 +31,7 @@ def reduce_dimensions(df_metrics: pd.DataFrame) -> tuple:
     logging.info("PCA components fixed to %d.", optimal_component_count)
 
     # Project data with optimal components
-    pca_optimal = PCA(n_components=optimal_component_count)
+    pca_optimal = PCA(n_components=optimal_component_count, random_state=config.RANDOM_SEED)
     pca_features = pca_optimal.fit_transform(standardized_features)
 
     # Create output dataframe
