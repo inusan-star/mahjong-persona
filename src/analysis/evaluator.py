@@ -39,29 +39,33 @@ def evaluate_cluster_strength_significance(conn: duckdb.DuckDBPyConnection) -> d
     f_statistic_rank, p_value_rank = stats.f_oneway(*rank_groups)
     f_statistic_score, p_value_score = stats.f_oneway(*score_groups)
 
-    # Calculate Eta-squared for rank
+    # Calculate Eta-squared and Standard Deviations for rank
     all_ranks = df_ranks["rank"].values
     grand_mean_rank = np.mean(all_ranks)
     ss_total_rank = np.sum((all_ranks - grand_mean_rank) ** 2)
 
     ss_between_rank = 0.0
+    rank_stds = {}
 
-    for group in rank_groups:
+    for cid, group in zip(cluster_ids, rank_groups):
         group_mean = np.mean(group)
         ss_between_rank += len(group) * ((group_mean - grand_mean_rank) ** 2)
+        rank_stds[int(cid)] = float(np.std(group, ddof=1)) if len(group) > 1 else 0.0
 
     eta_squared_rank = float(ss_between_rank / ss_total_rank) if ss_total_rank > 0 else 0.0
 
-    # Calculate Eta-squared for final score
+    # Calculate Eta-squared and Standard Deviations for final score
     all_scores = df_ranks["final_score"].values
     grand_mean_score = np.mean(all_scores)
     ss_total_score = np.sum((all_scores - grand_mean_score) ** 2)
 
     ss_between_score = 0.0
+    score_stds = {}
 
-    for group in score_groups:
+    for cid, group in zip(cluster_ids, score_groups):
         group_mean = np.mean(group)
         ss_between_score += len(group) * ((group_mean - grand_mean_score) ** 2)
+        score_stds[int(cid)] = float(np.std(group, ddof=1)) if len(group) > 1 else 0.0
 
     eta_squared_score = float(ss_between_score / ss_total_score) if ss_total_score > 0 else 0.0
 
@@ -70,11 +74,13 @@ def evaluate_cluster_strength_significance(conn: duckdb.DuckDBPyConnection) -> d
             "f_statistic": float(f_statistic_rank),
             "p_value": float(p_value_rank),
             "eta_squared": eta_squared_rank,
+            "standard_deviations": rank_stds,
         },
         "final_score": {
             "f_statistic": float(f_statistic_score),
             "p_value": float(p_value_score),
             "eta_squared": eta_squared_score,
+            "standard_deviations": score_stds,
         },
         "sample_sizes": sample_sizes,
     }
