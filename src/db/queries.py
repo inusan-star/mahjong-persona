@@ -17,6 +17,7 @@ def fetch_player_raw_stats(conn: duckdb.DuckDBPyConnection, is_ai: bool = False)
         FROM round_player_stats
         WHERE is_ai = ?
         GROUP BY player_name
+        ORDER BY player_name DESC
     """
 
     return conn.execute(query, [is_ai]).fetchdf()

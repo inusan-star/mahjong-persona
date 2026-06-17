@@ -66,9 +66,7 @@ def run_clustering() -> None:
     pca_features = df_pca[pc_cols].values
 
     # Evaluate GMM components to determine the optimal component count
-    df_eval, best_bic, best_aic, optimal_bic_component_count, optimal_aic_component_count = evaluate_gmm_components(
-        pca_features
-    )
+    df_eval, best_bic, best_aic, optimal_bic_component_count, optimal_aic_component_count = evaluate_gmm_components(pca_features)
     optimal_component_count = optimal_bic_component_count
     logging.info("Optimal GMM components determined by minimum BIC: %d.", optimal_component_count)
 
@@ -153,9 +151,7 @@ def run_clustering() -> None:
 
     df_cluster_original_metrics = pd.DataFrame(weighted_metrics_rows)
     df_cluster_original_metrics.to_csv(config.GMM_CLUSTER_ORIGINAL_METRICS_PATH, index=False)
-    logging.info(
-        "Successfully saved GMM cluster original metrics table to %s", config.GMM_CLUSTER_ORIGINAL_METRICS_PATH
-    )
+    logging.info("Successfully saved GMM cluster original metrics table to %s", config.GMM_CLUSTER_ORIGINAL_METRICS_PATH)
 
 
 if __name__ == "__main__":

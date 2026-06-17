@@ -37,7 +37,7 @@ def calculate_process_metrics(df_raw: pd.DataFrame) -> pd.DataFrame:
     # Extract final metrics columns
     metrics_cols = ["player_name"] + config.PROCESS_METRICS_COLS
 
-    return df[metrics_cols].sort_values("player_name", ascending=False).reset_index(drop=True)
+    return df[metrics_cols].reset_index(drop=True)
 
 
 def run_calculation() -> None:
@@ -77,13 +77,9 @@ def run_calculation() -> None:
         config.RESULTS_ANALYSIS_TABLES_DIR.mkdir(parents=True, exist_ok=True)
 
         # Process metrics description
-        df_description = (
-            df_metrics[config.PROCESS_METRICS_COLS].describe().reset_index().rename(columns={"index": "statistic"})
-        )
+        df_description = df_metrics[config.PROCESS_METRICS_COLS].describe().reset_index().rename(columns={"index": "statistic"})
         df_description.to_csv(config.PROCESS_METRICS_DESCRIPTION_PATH, index=False)
-        logging.info(
-            "Successfully saved process metrics description table to %s", config.PROCESS_METRICS_DESCRIPTION_PATH
-        )
+        logging.info("Successfully saved process metrics description table to %s", config.PROCESS_METRICS_DESCRIPTION_PATH)
 
         # Volume filtering statistics
         round_thresholds = [0, 1000, 2000, 5000, 10000, 20000, 50000]
