@@ -21,3 +21,55 @@ def fetch_player_raw_stats(conn: duckdb.DuckDBPyConnection, is_ai: bool = False)
     """
 
     return conn.execute(query, [is_ai]).fetchdf()
+
+
+def fetch_cluster_strength(conn: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    """Fetch the absolute strength of each cluster."""
+    query = """
+        SELECT 
+            c.cluster_id,
+            COUNT(DISTINCT c.player_name) AS total_players,
+            COUNT(r.game_id) AS total_games_played,
+            AVG(r.rank) AS avg_rank,
+            AVG(r.final_score) AS avg_score
+        FROM clusters c
+        JOIN game_results r ON c.player_name = r.player_name
+        GROUP BY c.cluster_id
+        ORDER BY c.cluster_id
+    """
+
+    return conn.execute(query).fetchdf()
+
+
+def fetch_cluster_ranks_scores(conn: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    """Fetch all raw ranks and final scores for players in each cluster."""
+    query = """
+        SELECT 
+            c.cluster_id,
+            r.rank,
+            r.final_score
+        FROM clusters c
+        JOIN game_results r ON c.player_name = r.player_name
+    """
+
+    return conn.execute(query).fetchdf()
+
+
+def fetch_cluster_matchups(conn: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    """Fetch the matchup between different clusters."""
+    query = """
+        SELECT 
+            c1.cluster_id AS target_cluster,
+            c2.cluster_id AS opponent_cluster,
+            AVG(r1.rank) AS avg_rank_vs_opponent,
+            AVG(r1.final_score) AS avg_score_vs_opponent,
+            COUNT(DISTINCT r1.game_id) AS matchup_games_count
+        FROM clusters c1
+        JOIN game_results r1 ON c1.player_name = r1.player_name
+        JOIN game_results r2 ON r1.game_id = r2.game_id AND r1.player_name != r2.player_name
+        JOIN clusters c2 ON r2.player_name = c2.player_name
+        GROUP BY c1.cluster_id, c2.cluster_id
+        ORDER BY c1.cluster_id, c2.cluster_id
+    """
+
+    return conn.execute(query).fetchdf()

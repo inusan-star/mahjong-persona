@@ -325,6 +325,134 @@ def plot_gmm_cluster_original_metrics() -> None:
     )
 
 
+def plot_cluster_strength_stats() -> None:
+    """Plot the cluster strength statistics."""
+    logging.info("Plotting cluster strength stats...")
+
+    # Load statistics
+    df = pd.read_csv(config.CLUSTER_STRENGTH_STATS_PATH)
+
+    # Initialize figure with subplots
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14, 6))
+    cmap = plt.get_cmap("tab10")
+    colors = [cmap(i) for i in range(len(df))]
+
+    # Plot first bars
+    bars_rank = ax1.bar([f"Cluster {int(cid)}" for cid in df["cluster_id"]], df["avg_rank"], color=colors, alpha=0.7)
+    ax1.axhline(y=2.50, color="red", linestyle="--", linewidth=2, label="Theoretical Average")
+
+    min_rank = df["avg_rank"].min()
+    max_rank = df["avg_rank"].max()
+    padding_rank = (max_rank - min_rank) * 0.5 if max_rank != min_rank else 0.05
+    ax1.set_ylim(min_rank - padding_rank, max_rank + padding_rank)
+
+    ax1.set_title("Average Rank")
+    ax1.set_ylabel("Average Rank")
+    ax1.legend()
+
+    for bar in bars_rank:
+        height = bar.get_height()
+        ax1.annotate(
+            f"{height:.4f}", xy=(bar.get_x() + bar.get_width() / 2, height), xytext=(0, 3), textcoords="offset points", ha="center", va="bottom"
+        )
+
+    # Plot second bars
+    bars_score = ax2.bar([f"Cluster {int(cid)}" for cid in df["cluster_id"]], df["avg_score"], color=colors, alpha=0.7)
+    ax2.axhline(y=25000, color="red", linestyle="--", linewidth=2, label="Theoretical Average")
+
+    min_score = df["avg_score"].min()
+    max_score = df["avg_score"].max()
+    padding_score = (max_score - min_score) * 0.5 if max_score != min_score else 500
+    ax2.set_ylim(min_score - padding_score, max_score + padding_score)
+
+    ax2.set_title("Average Final Score")
+    ax2.set_ylabel("Average Final Score")
+    ax2.legend()
+
+    for bar in bars_score:
+        height = bar.get_height()
+        ax2.annotate(
+            f"{height:.0f}", xy=(bar.get_x() + bar.get_width() / 2, height), xytext=(0, 3), textcoords="offset points", ha="center", va="bottom"
+        )
+
+    # Configure layout
+    fig.suptitle("Cluster Absolute Strength")
+    fig.tight_layout()
+
+    # Save plot
+    fig.savefig(config.CLUSTER_STRENGTH_STATS_PLOT_PATH)
+    logging.info("Successfully saved cluster strength stats plot to %s", config.CLUSTER_STRENGTH_STATS_PLOT_PATH)
+    plt.close(fig)
+
+
+def plot_cluster_matchup_stats() -> None:
+    """Plot the cluster matchup statistics."""
+    logging.info("Plotting cluster matchup stats...")
+
+    # Load statistics
+    df = pd.read_csv(config.CLUSTER_MATCHUP_STATS_PATH)
+    pivot_rank = df.pivot(index="target_cluster", columns="opponent_cluster", values="avg_rank_vs_opponent")
+    pivot_score = df.pivot(index="target_cluster", columns="opponent_cluster", values="avg_score_vs_opponent")
+
+    # Initialize figure with subplots
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 6))
+
+    rank_dev = np.abs(pivot_rank.values - 2.50).max()
+    rank_dev = rank_dev if rank_dev > 0 else 0.05
+
+    score_dev = np.abs(pivot_score.values - 25000).max()
+    score_dev = score_dev if score_dev > 0 else 500
+
+    # Plot first heatmap
+    im1 = ax1.imshow(pivot_rank.values, cmap="Blues", vmin=2.50 - rank_dev, vmax=2.50 + rank_dev)
+    cbar1 = ax1.figure.colorbar(im1, ax=ax1)
+    cbar1.ax.set_ylabel("Average Rank vs Opponent")
+
+    cluster_labels = [f"Cluster {int(c)}" for c in pivot_rank.columns]
+    
+    ax1.set_xticks(np.arange(len(cluster_labels)))
+    ax1.set_yticks(np.arange(len(cluster_labels)))
+    ax1.set_xticklabels(cluster_labels)
+    ax1.set_yticklabels(cluster_labels)
+    ax1.set_title("Average Rank")
+    ax1.set_xlabel("Opponent Cluster")
+    ax1.set_ylabel("Target Cluster")
+    plt.setp(ax1.get_xticklabels(), rotation=45, ha="right", rotation_mode="anchor")
+
+    for i in range(len(cluster_labels)):
+        for j in range(len(cluster_labels)):
+            val = pivot_rank.values[i, j]
+            ax1.text(j, i, f"{val:.3f}", ha="center", va="center", color="black")
+
+    # Plot second heatmap
+    im2 = ax2.imshow(pivot_score.values, cmap="Greens", vmin=25000 - score_dev, vmax=25000 + score_dev)
+    cbar2 = ax2.figure.colorbar(im2, ax=ax2)
+    cbar2.ax.set_ylabel("Average Final Score vs Opponent")
+
+    ax2.set_xticks(np.arange(len(cluster_labels)))
+    ax2.set_yticks(np.arange(len(cluster_labels)))
+    ax2.set_xticklabels(cluster_labels)
+    ax2.set_yticklabels(cluster_labels)
+    ax2.set_title("Average Final Score")
+    ax2.set_xlabel("Opponent Cluster")
+    ax2.set_ylabel("Target Cluster")
+    plt.setp(ax2.get_xticklabels(), rotation=45, ha="right", rotation_mode="anchor")
+
+    for i in range(len(cluster_labels)):
+        for j in range(len(cluster_labels)):
+            val = pivot_score.values[i, j]
+            ax2.text(j, i, f"{val:.0f}", ha="center", va="center", color="black")
+
+    # Configure layout
+    fig.suptitle("Cluster Matchup Compatibility")
+    fig.tight_layout()
+
+    # Save plot
+    fig.savefig(config.CLUSTER_MATCHUP_STATS_PLOT_PATH)
+    logging.info("Successfully saved cluster matchup stats plot to %s", config.CLUSTER_MATCHUP_STATS_PLOT_PATH)
+    plt.close(fig)
+
+
 def run_visualizations() -> None:
     """Execute all visualization generations."""
     logging.info("Starting visualizations generation...")
@@ -341,6 +469,8 @@ def run_visualizations() -> None:
     plot_gmm_evaluation_stats()
     plot_gmm_clusters_scatter()
     plot_gmm_cluster_original_metrics()
+    plot_cluster_strength_stats()
+    plot_cluster_matchup_stats()
 
     logging.info("Successfully generated all visualizations.")
 
