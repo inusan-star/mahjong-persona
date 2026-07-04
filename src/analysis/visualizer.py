@@ -476,10 +476,6 @@ def run_visualizations() -> None:
 
 
 if __name__ == "__main__":
-    # Argument parser configuration
-    parser = argparse.ArgumentParser()
-    args = parser.parse_args()
-
     # Logging configuration initialization
     utils.setup_logging()
 

@@ -16,25 +16,25 @@ def reduce_dimensions(df_metrics: pd.DataFrame) -> tuple:
     """Reduce the dimensionality of process metrics using PCA."""
     features = df_metrics[config.PROCESS_METRICS_COLS].values
 
-    # Standardize
+    # Standardize.
     logging.info("Standardizing process metrics...")
     scaler = StandardScaler()
     standardized_features = scaler.fit_transform(features)
 
-    # Fit full PCA to extract variance metrics
+    # Fit full PCA to extract variance metrics.
     logging.info("Fitting full PCA to extract variance metrics...")
     pca_full = PCA(random_state=config.RANDOM_SEED)
     pca_full.fit(standardized_features)
 
-    # Apply geometric constraint
+    # Apply geometric constraint.
     optimal_component_count = config.OPTIMAL_PCA_COMPONENTS
     logging.info("PCA components fixed to %d.", optimal_component_count)
 
-    # Project data with optimal components
+    # Project data with optimal components.
     pca_optimal = PCA(n_components=optimal_component_count, random_state=config.RANDOM_SEED)
     pca_features = pca_optimal.fit_transform(standardized_features)
 
-    # Create output dataframe
+    # Create output dataframe.
     df_pca = df_metrics[["player_name"]].copy()
 
     for i in range(optimal_component_count):
@@ -47,18 +47,18 @@ def run_reduction() -> None:
     """Execute the dimensionality reduction."""
     logging.info("Starting dimensionality reduction (PCA)...")
 
-    # Load process metrics
+    # Load process metrics.
     logging.info("Loading process metrics from %s...", config.PROCESS_METRICS_PATH)
     df_metrics = pd.read_parquet(config.PROCESS_METRICS_PATH)
 
-    # Reduce dimensionality
+    # Reduce dimensionality.
     df_pca, scaler, pca_full, pca_optimal = reduce_dimensions(df_metrics)
 
     eigenvalues = pca_full.explained_variance_
     cumulative_explained_variance = np.cumsum(pca_full.explained_variance_ratio_)
     optimal_component_count = config.OPTIMAL_PCA_COMPONENTS
 
-    # Save standard scaler, PCA model, and projected features
+    # Save standard scaler, PCA model, and projected features.
     config.ARTIFACTS_DIR.mkdir(parents=True, exist_ok=True)
 
     with open(config.SCALER_PATH, "wb") as f:
@@ -74,7 +74,7 @@ def run_reduction() -> None:
     df_pca.to_parquet(config.PCA_FEATURES_PATH, index=False)
     logging.info("Successfully saved PCA features to %s", config.PCA_FEATURES_PATH)
 
-    # Save Summary
+    # Save Summary.
     config.RESULTS_ANALYSIS_SUMMARIES_DIR.mkdir(parents=True, exist_ok=True)
     summary = {
         "sample_count": len(df_metrics),
@@ -85,10 +85,10 @@ def run_reduction() -> None:
     config.PCA_FEATURES_SUMMARY_PATH.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     logging.info("Successfully saved PCA features summary to %s", config.PCA_FEATURES_SUMMARY_PATH)
 
-    # Save Tables
+    # Save Tables.
     config.RESULTS_ANALYSIS_TABLES_DIR.mkdir(parents=True, exist_ok=True)
 
-    # PCA variance statistics
+    # PCA variance statistics.
     df_variance = pd.DataFrame(
         {
             "principal_component": [f"PC{i+1}" for i in range(len(eigenvalues))],
@@ -100,7 +100,7 @@ def run_reduction() -> None:
     df_variance.to_csv(config.PCA_VARIANCE_STATS_PATH, index=False)
     logging.info("Successfully saved PCA variance stats table to %s", config.PCA_VARIANCE_STATS_PATH)
 
-    # PCA factor loadings
+    # PCA factor loadings.
     df_loadings = (
         pd.DataFrame(
             pca_optimal.components_,
@@ -115,12 +115,8 @@ def run_reduction() -> None:
 
 
 if __name__ == "__main__":
-    # Argument parser configuration
-    parser = argparse.ArgumentParser()
-    args = parser.parse_args()
-
-    # Logging configuration initialization
+    # Logging configuration initialization.
     utils.setup_logging()
 
-    # Reduction process execution
+    # Reduction process execution.
     run_reduction()

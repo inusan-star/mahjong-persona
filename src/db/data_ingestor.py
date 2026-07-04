@@ -28,7 +28,7 @@ def _parse_game_metadata(game_id: str) -> Optional[tuple[int, datetime.datetime]
 
 def _is_target_rule(game_type: int) -> bool:
     """Determine whether the rule is a target."""
-    # Target: Human vs Human, Red tiles, Open Tanyao, East-South, 4-player, Normal speed, Houou Table
+    # Target: Human vs Human, Red tiles, Open Tanyao, East-South, 4-player, Normal speed, Houou Table.
     return (
         (game_type & 0x01) != 0
         and (game_type & 0x02) == 0
@@ -109,7 +109,7 @@ def _process_single_json(json_path: Path) -> Optional[dict]:
     """Parse a single JSON file."""
     game_id = json_path.stem
 
-    # Parse game metadata
+    # Parse game metadata.
     metadata = _parse_game_metadata(game_id)
 
     if not metadata:
@@ -117,11 +117,11 @@ def _process_single_json(json_path: Path) -> Optional[dict]:
 
     game_type, played_at = metadata
 
-    # Filter by target rule
+    # Filter by target rule.
     if not _is_target_rule(game_type):
         return None
 
-    # Read JSON file content
+    # Read JSON file content.
     try:
         content = json_path.read_text(encoding="utf-8").strip()
 
@@ -144,7 +144,7 @@ def _process_single_json(json_path: Path) -> Optional[dict]:
         if not line.strip():
             continue
 
-        # Parse JSON state directly
+        # Parse JSON state directly.
         round_data = json.loads(line)
         public_observation = round_data.get("publicObservation", {})
         round_terminal = round_data.get("roundTerminal", {})
@@ -154,7 +154,7 @@ def _process_single_json(json_path: Path) -> Optional[dict]:
 
         last_round_data = round_data
 
-        # Extract round features
+        # Extract round features.
         did_call, did_riichi = _extract_round_events(public_observation.get("events", []))
         is_win, win_score, is_deal_in, deal_in_score = _extract_round_terminal(round_terminal.get("wins", []))
 
@@ -174,7 +174,7 @@ def _process_single_json(json_path: Path) -> Optional[dict]:
                 )
             )
 
-    # Extract final game results
+    # Extract final game results.
     if last_round_data and player_names:
         final_scores = last_round_data.get("roundTerminal", {}).get("finalScore", {}).get("tens", [0, 0, 0, 0])
         ranks = _parse_ranks(final_scores)
@@ -286,10 +286,10 @@ def run_ingestion(years: list[int]) -> None:
     """JSON data ingestion into DuckDB."""
     logging.info("Starting JSON data ingestion into DuckDB...")
 
-    # Connect to DuckDB
+    # Connect to DuckDB.
     conn = duckdb.connect(str(config.MAHJONG_DB_PATH))
 
-    # Year-by-year ingestion execution
+    # Year-by-year ingestion execution.
     for year in years:
         year_str = str(year)
         json_files = sorted(list((config.JSON_LOG_DIR / year_str).glob("*.json")))
@@ -304,7 +304,7 @@ def run_ingestion(years: list[int]) -> None:
         results_buffer = []
         stats_buffer = []
 
-        # Conversion execution
+        # Conversion execution.
         with mp.Pool(processes=config.NUM_PROCESSES) as pool:
             with tqdm(total=len(json_files), desc=f"Ingesting [{year_str}]", unit="game") as pbar:
                 for data in pool.imap(_process_single_json, json_files, chunksize=config.CHUNK_SIZE):
@@ -317,7 +317,7 @@ def run_ingestion(years: list[int]) -> None:
                     results_buffer.extend(data["results"])
                     stats_buffer.extend(data["stats"])
 
-                    # Batch insert
+                    # Batch insert.
                     if len(games_buffer) >= config.DB_BATCH_SIZE:
                         _insert_batch(conn, games_buffer, results_buffer, stats_buffer)
 
@@ -325,23 +325,23 @@ def run_ingestion(years: list[int]) -> None:
                         results_buffer.clear()
                         stats_buffer.clear()
 
-        # Insert remaining buffer
+        # Insert remaining buffer.
         _insert_batch(conn, games_buffer, results_buffer, stats_buffer)
 
-    # Close DuckDB connection
+    # Close DuckDB connection.
     conn.close()
 
     logging.info("Successfully ingested all JSON data into DuckDB.")
 
 
 if __name__ == "__main__":
-    # Argument parser configuration
+    # Argument parser configuration.
     parser = argparse.ArgumentParser()
     parser.add_argument("--years", type=int, nargs="+", default=list(range(2016, 2026)))
     args = parser.parse_args()
 
-    # Logging configuration initialization
+    # Logging configuration initialization.
     utils.setup_logging()
 
-    # Ingestion process execution
+    # Ingestion process execution.
     run_ingestion(args.years)

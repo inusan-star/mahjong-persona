@@ -41,7 +41,7 @@ mkdir -p data/mjlogs/{2016..2025}
 Convert the `.mjlog` files to JSON format using the `mjx-convert` tool. The output files will be generated in the `data/json_logs/` directory.
 
 ```bash
-python src/data/converter.py
+python src/data/mjlog_converter.py
 ```
 
 ### 3. Initialize Database Schema
@@ -49,13 +49,99 @@ python src/data/converter.py
 Initialize the DuckDB database. The output database file will be generated at `data/db/mahjong.duckdb`.
 
 ```bash
-python src/db/schema.py
+python src/db/db_initializer.py
 ```
 
-### 4. JSON Ingestion into Database
+### 4. Data Ingestion into Database
 
 Ingest the converted JSON files into DuckDB to populate the `games`, `game_results`, and `round_player_stats` tables.
 
 ```bash
-python src/db/ingestor.py
+python src/db/data_ingestor.py
 ```
+
+## Play Style Analysis
+
+### 1. Calculate Process Metrics
+
+Calculate player process metrics from raw database statistics and perform minimum volume filtering.
+
+```bash
+python src/analysis/metrics_calculator.py
+```
+
+**Output Files:**
+
+- `data/artifacts/process_metrics.parquet`: Process metrics matrix for valid players.
+- `results/analysis/summaries/process_metrics_summary.json`: Ingestion and filtering summary statistics.
+- `results/analysis/tables/process_metrics_description.csv`: Descriptive statistics summary table of process metrics.
+- `results/analysis/tables/volume_filtering_stats.csv`: Player distribution across different round thresholds.
+
+### 2. Reduce Dimensions via PCA
+
+Standardize the calculated process metrics and apply Principal Component Analysis (PCA) to project the multi-dimensional style features into a lower-dimensional space.
+
+```bash
+python src/analysis/pca_reducer.py
+```
+
+**Output Files:**
+
+- `data/artifacts/scaler.pkl`: Pickled StandardScaler instance for inference.
+- `data/artifacts/pca_model.pkl`: Pickled optimal PCA model instance.
+- `data/artifacts/pca_features.parquet`: Dimensionally reduced principal components matrix.
+- `results/analysis/summaries/pca_features_summary.json`: PCA configuration and variance metrics summary.
+- `results/analysis/tables/pca_variance_stats.csv`: Full eigenvalues and cumulative explained variance ratio table.
+- `results/analysis/tables/pca_factor_loadings.csv`: Factor loadings mapping metrics onto principal components.
+
+### 3. Probabilistic Style Clustering via GMM
+
+Evaluate the optimal number of style clusters using BIC/AIC criteria and fit a Gaussian Mixture Model (GMM) to compute probabilistic soft assignments for each player.
+
+```bash
+python src/analysis/style_clusterer.py
+```
+
+**Output Files:**
+
+- `data/artifacts/gmm_model.pkl`: Pickled optimal Gaussian Mixture Model instance.
+- `data/artifacts/clustering_features.parquet`: Projected features matrix containing hard cluster IDs and soft responsibilities.
+- `results/analysis/summaries/clustering_features_summary.json`: GMM model selection results and criteria scores summary.
+- `results/analysis/tables/gmm_evaluation_stats.csv`: BIC and AIC scores computed across the tested component range.
+- `results/analysis/tables/gmm_cluster_centers.csv`: Cluster center coordinates in PCA space along with mixing coefficients.
+- `results/analysis/tables/gmm_cluster_original_metrics.csv`: Soft-assignment weighted means mapped back to original process metrics.
+
+### 4. Evaluate Cluster Performance
+
+Evaluate the absolute gameplay strength, statistical significance, and inter-cluster matchup compatibility matrices for each style cluster.
+
+```bash
+python src/analysis/strength_evaluator.py
+```
+
+**Output Files:**
+
+- `results/analysis/summaries/cluster_strength_significance_summary.json`: ANOVA test results, p-values, effect sizes, and standard deviations summary.
+- `results/analysis/tables/cluster_strength_stats.csv`: Absolute strength metrics including average ranks and scores per cluster.
+- `results/analysis/tables/cluster_matchup_stats.csv`: Direct head-to-head matchup win-loss records and score matrices across clusters.
+
+### 5. Generate External Player Stats Template
+
+Generate a standardized CSV template for external player statistics. Populate this template with player stats across arbitrary periods to project them into the learned style space and predict their persona classifications.
+
+```bash
+python src/analysis/template_generator.py
+```
+
+After generating the file, input your target external player stats formatted as follows:
+
+```csv
+period,player_name,call_rate,riichi_rate,win_rate,deal_in_rate,avg_win_score,avg_deal_in_score
+2024,Player_A,0.35,0.20,0.22,0.12,6500,5000
+2024,Player_B,0.15,0.25,0.18,0.10,7200,5500
+2025,Player_A,0.32,0.22,0.24,0.10,6800,4800
+```
+
+**Output Files:**
+
+- `data/raw/player_stats.csv`: Blank input CSV template for external player statistics evaluation.

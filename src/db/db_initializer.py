@@ -8,11 +8,11 @@ import src.utils as utils
 
 def init_db(db_path: str) -> None:
     """Initialize DuckDB database schema."""
-    # Database connection establishment
+    # Database connection establishment.
     with duckdb.connect(db_path) as conn:
 
-        # 1. games table creation
-        # Metadata recording for each game
+        # 1. games table creation.
+        # Metadata recording for each game.
         conn.execute("""
             CREATE TABLE IF NOT EXISTS games (
                 game_id VARCHAR PRIMARY KEY,
@@ -21,8 +21,8 @@ def init_db(db_path: str) -> None:
             );
             """)
 
-        # 2. game_results table creation
-        # Final results recording for each player in each game
+        # 2. game_results table creation.
+        # Final results recording for each player in each game.
         conn.execute("""
             CREATE TABLE IF NOT EXISTS game_results (
                 game_id VARCHAR,
@@ -35,8 +35,8 @@ def init_db(db_path: str) -> None:
             );
             """)
 
-        # 3. round_player_stats table creation
-        # Detailed statistics recording for each player in each round of each game
+        # 3. round_player_stats table creation.
+        # Detailed statistics recording for each player in each round of each game.
         conn.execute("""
             CREATE TABLE IF NOT EXISTS round_player_stats (
                 game_id VARCHAR,
@@ -57,11 +57,11 @@ def init_db(db_path: str) -> None:
 
 
 if __name__ == "__main__":
-    # Logging configuration initialization
+    # Logging configuration initialization.
     utils.setup_logging()
 
-    # Database directory creation
+    # Database directory creation.
     config.DB_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Database schema initialization execution
+    # Database schema initialization execution.
     init_db(str(config.MAHJONG_DB_PATH))

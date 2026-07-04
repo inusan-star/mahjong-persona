@@ -12,6 +12,7 @@ MJLOG_DIR = DATA_DIR / "mjlogs"
 JSON_LOG_DIR = DATA_DIR / "json_logs"
 DB_DIR = DATA_DIR / "db"
 ARTIFACTS_DIR = DATA_DIR / "artifacts"
+RAW_DIR = DATA_DIR / "raw"
 
 # Data Files
 MAHJONG_DB_PATH = DB_DIR / "mahjong.duckdb"
@@ -21,6 +22,7 @@ PCA_MODEL_PATH = ARTIFACTS_DIR / "pca_model.pkl"
 PCA_FEATURES_PATH = ARTIFACTS_DIR / "pca_features.parquet"
 GMM_MODEL_PATH = ARTIFACTS_DIR / "gmm_model.pkl"
 CLUSTERING_FEATURES_PATH = ARTIFACTS_DIR / "clustering_features.parquet"
+PLAYER_STATS_PATH = RAW_DIR / "player_stats.csv"
 
 # Results Directories
 RESULTS_DIR = PROJECT_ROOT / "results"

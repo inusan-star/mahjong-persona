@@ -12,19 +12,19 @@ import src.utils as utils
 
 def _convert_single_log(mjlog_path: Path) -> None:
     """Convert a single mjlog to json."""
-    # Output JSON path configuration
+    # Output JSON path configuration.
     year_dir = config.JSON_LOG_DIR / mjlog_path.parent.name
     json_path = year_dir / f"{mjlog_path.stem}.json"
 
     try:
-        # mjlog reading with fallback encoding
+        # mjlog reading with fallback encoding.
         try:
             mjlog_text = mjlog_path.read_text(encoding="shift_jis")
 
         except UnicodeDecodeError:
             mjlog_text = mjlog_path.read_text(encoding="utf-8")
 
-        # mjxc conversion command execution
+        # mjxc conversion command execution.
         process = subprocess.run(
             ["mjxc", "convert", "--to-mjxproto"],
             input=mjlog_text,
@@ -34,7 +34,7 @@ def _convert_single_log(mjlog_path: Path) -> None:
             timeout=config.SUBPROCESS_TIMEOUT,
         )
 
-        # Converted json preservation
+        # Converted json preservation.
         json_path.write_text(process.stdout.strip(), encoding="utf-8")
 
     except subprocess.CalledProcessError:
@@ -46,20 +46,20 @@ def _convert_single_log(mjlog_path: Path) -> None:
 
 def run_conversion(years: list[int]) -> None:
     """Convert mjlogs to jsons."""
-    # Output directory creation
+    # Output directory creation.
     config.JSON_LOG_DIR.mkdir(parents=True, exist_ok=True)
 
     logging.info("Starting conversion of mjlogs to jsons...")
 
-    # Year-by-year conversion execution
+    # Year-by-year conversion execution.
     for year in years:
         year_str = str(year)
 
-        # Year-specific output directory creation
+        # Year-specific output directory creation.
         year_out_dir = config.JSON_LOG_DIR / year_str
         year_out_dir.mkdir(parents=True, exist_ok=True)
 
-        # List all mjlog files for the current year
+        # List all mjlog files for the current year.
         mjlog_files = sorted(list((config.MJLOG_DIR / year_str).glob("*.mjlog")))
 
         if not mjlog_files:
@@ -78,13 +78,13 @@ def run_conversion(years: list[int]) -> None:
 
 
 if __name__ == "__main__":
-    # Argument parser configuration
+    # Argument parser configuration.
     parser = argparse.ArgumentParser()
     parser.add_argument("--years", type=int, nargs="+", default=list(range(2016, 2026)))
     args = parser.parse_args()
 
-    # Logging configuration initialization
+    # Logging configuration initialization.
     utils.setup_logging()
 
-    # Conversion process execution
+    # Conversion process execution.
     run_conversion(args.years)

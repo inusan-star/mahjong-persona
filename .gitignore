@@ -1,15 +1,15 @@
-# Data
+# Data.
 /data/
 
-# Mypy
+# Mypy.
 .mypy_cache/
 
-# Python
-__pycache__/
+# Python.
 *.egg-info/
+__pycache__/
 
-# Results
+# Results.
 /results/
 
-# Tools
+# Tools.
 /mjx-convert/
