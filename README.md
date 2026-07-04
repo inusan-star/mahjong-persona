@@ -125,15 +125,15 @@ python src/analysis/strength_evaluator.py
 - `results/analysis/tables/cluster_strength_stats.csv`: Absolute strength metrics including average ranks and scores per cluster.
 - `results/analysis/tables/cluster_matchup_stats.csv`: Direct head-to-head matchup win-loss records and score matrices across clusters.
 
-### 5. Generate External Player Stats Template
+### 5. Generate External Player Statistics Template
 
-Generate a standardized CSV template for external player statistics. Populate this template with player stats across arbitrary periods to project them into the learned style space and predict their persona classifications.
+Generate a CSV template for external player statistics. Populate this template with player statistics across arbitrary periods to project them into the learned style space and predict their persona classifications.
 
 ```bash
 python src/analysis/template_generator.py
 ```
 
-After generating the file, input your target external player stats formatted as follows:
+After generating the file, input your target external player statistics formatted as follows:
 
 ```csv
 period,player_name,call_rate,riichi_rate,win_rate,deal_in_rate,avg_win_score,avg_deal_in_score
@@ -145,3 +145,18 @@ period,player_name,call_rate,riichi_rate,win_rate,deal_in_rate,avg_win_score,avg
 **Output Files:**
 
 - `data/raw/player_stats.csv`: Blank input CSV template for external player statistics evaluation.
+
+### 6. Map External Player Statistics
+
+Map external player statistics into the learned space to predict cluster assignments, analyze macro distribution ratios across periods, and evaluate long-term style stability.
+
+```bash
+python src/analysis/player_mapper.py
+```
+
+**Output Files:**
+
+- `results/analysis/summaries/external_player_mapping_summary.json`: Ingestion overview and macro-level macro stability statistics summary.
+- `results/analysis/tables/external_player_cluster_assignments.csv`: Hard cluster assignments and soft responsibilities mapped per player and period.
+- `results/analysis/tables/external_player_period_cluster_distribution.csv`: Volumetric distribution ratios of style classifications aggregated per period.
+- `results/analysis/tables/external_player_cluster_stability.csv`: Longitudinal tracking metrics evaluating consistency of style classifications over time.

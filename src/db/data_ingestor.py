@@ -212,10 +212,7 @@ def _insert_batch(
     """Insert batched data into DuckDB."""
     if games_buffer:
         values = ", ".join(
-            [
-                (f"('{_escape_sql_string(game_id)}', " f"{game_type}, " f"'{played_at}')")
-                for game_id, game_type, played_at in games_buffer
-            ]
+            [(f"('{_escape_sql_string(game_id)}', " f"{game_type}, " f"'{played_at}')") for game_id, game_type, played_at in games_buffer]
         )
 
         conn.execute(f"""

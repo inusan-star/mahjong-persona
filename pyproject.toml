@@ -7,6 +7,9 @@ name = "mahjong-persona"
 version = "0.1.0"
 description = "Mahjong Persona"
 
+[tool.mypy]
+ignore_missing_imports = true
+
 [tool.setuptools.packages.find]
 where = ["."]
 include = ["src*"]
