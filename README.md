@@ -160,3 +160,39 @@ python src/analysis/player_mapper.py
 - `results/analysis/tables/external_player_cluster_assignments.csv`: Hard cluster assignments and soft responsibilities mapped per player and period.
 - `results/analysis/tables/external_player_period_cluster_distribution.csv`: Volumetric distribution ratios of style classifications aggregated per period.
 - `results/analysis/tables/external_player_cluster_stability.csv`: Longitudinal tracking metrics evaluating consistency of style classifications over time.
+
+### 7. Select Target Personas
+
+Select representative target players (pure and hybrid archetypes) based on the topology of the Gaussian Mixture Model (GMM) responsibilities.
+
+```bash
+python src/analysis/persona_selector.py
+```
+
+**Output Files:**
+
+- `results/analysis/summaries/target_personas_summary.json`: Aggregated summary counts of the selected pure and hybrid target personas.
+- `results/analysis/tables/target_personas.csv`: Detailed feature profiles and selection categories for the final representative target players.
+
+### 8. Generate Analysis Visualizations
+
+Generate visualization plots for the play style analysis.
+
+```bash
+python src/analysis/results_visualizer.py
+```
+
+**Output Files:**
+
+- `results/analysis/figures/volume_filtering_stats_plot.png`: Line plot evaluating player retention counts across varying round volume filtering thresholds.
+- `results/analysis/figures/pca_variance_stats_plot.png`: Dual-axis bar and line chart illustrating individual and cumulative explained variance ratios per principal component.
+- `results/analysis/figures/pca_factor_loadings_plot.png`: Horizontal bar chart breaking down structural factor loadings of mahjong process metrics onto primary components.
+- `results/analysis/figures/gmm_evaluation_stats_plot.png`: Information criteria (AIC/BIC) line curves identifying the optimal Gaussian mixture component count topology.
+- `results/analysis/figures/gmm_clusters_scatter_plot.png`: Two-dimensional scatter plot displaying baseline Tenhou GMM clusters, weights, and 95% confidence intervals in style space.
+- `results/analysis/figures/gmm_cluster_original_metrics_plot.png`: Multidimensional radar profile chart tracking normalized baseline process metrics for each style classification.
+- `results/analysis/figures/cluster_strength_stats_plot.png`: Subplot bar charts comparing empirical performance and absolute strength (average rank and final score) across style clusters.
+- `results/analysis/figures/cluster_matchup_stats_plot.png`: Symmetric cross-matchup heatmaps evaluating operational compatibility, rank, and final score deviations against opponents.
+- `results/analysis/figures/external_player_cluster_assignments_plot.png`: High-fidelity empirical scatter plot mapping external player distributions over baseline Tenhou GMM confidence boundaries.
+- `results/analysis/figures/external_player_period_cluster_distribution_plot.png`: Stacked volumetric bar chart tracing macro-level distribution ratio migrations of style classifications across historical periods.
+- `results/analysis/figures/external_player_cluster_stability_plot.png`: Longitudinal consistency tracking histogram analyzing major style classification retention density over multi-period horizons.
+- `results/analysis/figures/target_personas_plot.png`: High-fidelity spatial diagnostic scatter plot isolating and highlighting the localized topology of selected pure and hybrid archetype players.

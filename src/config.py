@@ -1,6 +1,8 @@
 from pathlib import Path
 
-# ----- Path Settings -----
+# ==================================================
+# Path Settings.
+# ==================================================
 # Roots
 _CONFIG_FILEPATH = Path(__file__).resolve()
 SRC_ROOT = _CONFIG_FILEPATH.parent
@@ -37,6 +39,7 @@ PCA_FEATURES_SUMMARY_PATH = RESULTS_ANALYSIS_SUMMARIES_DIR / "pca_features_summa
 CLUSTERING_FEATURES_SUMMARY_PATH = RESULTS_ANALYSIS_SUMMARIES_DIR / "clustering_features_summary.json"
 CLUSTER_STRENGTH_SIGNIFICANCE_SUMMARY_PATH = RESULTS_ANALYSIS_SUMMARIES_DIR / "cluster_strength_significance_summary.json"
 EXTERNAL_PLAYER_MAPPING_SUMMARY_PATH = RESULTS_ANALYSIS_SUMMARIES_DIR / "external_player_mapping_summary.json"
+TARGET_PERSONAS_SUMMARY_PATH = RESULTS_ANALYSIS_SUMMARIES_DIR / "target_personas_summary.json"
 
 # Analysis Tables
 PROCESS_METRICS_DESCRIPTION_PATH = RESULTS_ANALYSIS_TABLES_DIR / "process_metrics_description.csv"
@@ -51,6 +54,7 @@ CLUSTER_MATCHUP_STATS_PATH = RESULTS_ANALYSIS_TABLES_DIR / "cluster_matchup_stat
 EXTERNAL_PLAYER_CLUSTER_ASSIGNMENTS_PATH = RESULTS_ANALYSIS_TABLES_DIR / "external_player_cluster_assignments.csv"
 EXTERNAL_PLAYER_PERIOD_CLUSTER_DISTRIBUTION_PATH = RESULTS_ANALYSIS_TABLES_DIR / "external_player_period_cluster_distribution.csv"
 EXTERNAL_PLAYER_CLUSTER_STABILITY_PATH = RESULTS_ANALYSIS_TABLES_DIR / "external_player_cluster_stability.csv"
+TARGET_PERSONAS_PATH = RESULTS_ANALYSIS_TABLES_DIR / "target_personas.csv"
 
 # Analysis Figures
 VOLUME_FILTERING_STATS_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "volume_filtering_stats_plot.png"
@@ -64,19 +68,26 @@ CLUSTER_MATCHUP_STATS_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "cluster_matchu
 EXTERNAL_PLAYER_CLUSTER_ASSIGNMENTS_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "external_player_cluster_assignments_plot.png"
 EXTERNAL_PLAYER_PERIOD_CLUSTER_DISTRIBUTION_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "external_player_period_cluster_distribution_plot.png"
 EXTERNAL_PLAYER_CLUSTER_STABILITY_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "external_player_cluster_stability_plot.png"
+TARGET_PERSONAS_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "target_personas_plot.png"
 
-# ----- Execution Settings -----
+# ==================================================
+# Execution Settings.
+# ==================================================
 RANDOM_SEED = 42
 NUM_PROCESSES = 16
 SUBPROCESS_TIMEOUT = 60
 CHUNK_SIZE = 100
 DB_BATCH_SIZE = 1000
 
-# ----- Analysis Settings -----
+# ==================================================
+# Analysis Settings.
+# ==================================================
 MIN_ROUNDS_THRESHOLD = 10000
 OPTIMAL_PCA_COMPONENTS = 2
 MIN_GMM_COMPONENTS = 2
 MAX_GMM_COMPONENTS = 10
+NUM_PURE_PER_CLUSTER = 10
+NUM_HYBRID_PER_PAIR = 10
 PROCESS_METRICS_MAPPING = {
     "call_rate": "Call Rate",
     "riichi_rate": "Riichi Rate",
@@ -86,7 +97,3 @@ PROCESS_METRICS_MAPPING = {
     "avg_deal_in_score": "Average Deal-in Score",
 }
 PROCESS_METRICS_COLS = list(PROCESS_METRICS_MAPPING.keys())
-
-NUM_PURE_PER_CLUSTER = 10
-NUM_HYBRID_PER_PAIR = 10
-TOTAL_AVERAGE_PERSONAS = 10

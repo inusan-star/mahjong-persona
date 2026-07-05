@@ -245,7 +245,7 @@ def plot_gmm_clusters_scatter() -> None:
         )
 
         # Plot center.
-        ax.scatter(gmm.means_[cluster_id][0], gmm.means_[cluster_id][1], s=200, color="black", marker="X", zorder=5)
+        ax.scatter(gmm.means_[cluster_id][0], gmm.means_[cluster_id][1], s=200, color=color, marker="X", edgecolors="black", linewidths=1.5, zorder=5)
 
     # Configure axes.
     ax.set_title("GMM Clusters in PCA Space")
@@ -503,6 +503,8 @@ def plot_external_player_cluster_assignments() -> None:
             s=150,
             color=color,
             marker="X",
+            edgecolors="black",
+            linewidths=1.5,
             alpha=0.6,
             zorder=3,
         )
@@ -561,7 +563,7 @@ def plot_external_player_period_cluster_distribution() -> None:
     ax.set_xlabel("Period")
     ax.set_ylabel("Cluster Ratio")
     ax.set_ylim(0, 1.0)
-    ax.legend(loc="center left", bbox_to_anchor=(1, 0.5))
+    ax.legend(loc="center left", bbox_to_anchor=(1.0, 0.5))
     plt.setp(ax.get_xticklabels(), rotation=0)
 
     # Save plot.
@@ -618,6 +620,110 @@ def plot_external_player_cluster_stability() -> None:
     plt.close(fig)
 
 
+def plot_target_personas() -> None:
+    """Plot the target personas."""
+    logging.info("Plotting target personas...")
+
+    # Load statistics.
+    df_all = pd.read_parquet(config.CLUSTERING_FEATURES_PATH)
+    df_targets = pd.read_csv(config.TARGET_PERSONAS_PATH)
+
+    with open(config.GMM_MODEL_PATH, "rb") as f:
+        gmm = pickle.load(f)
+
+    # Initialize figure.
+    fig, ax = plt.subplots(figsize=(11, 9))
+    cmap = plt.get_cmap("tab10")
+    colors = [cmap(i) for i in range(cmap.N)]
+
+    # Plot zero axes.
+    ax.axhline(y=0, color="black", linestyle="--", linewidth=1.0, alpha=0.4, zorder=1)
+    ax.axvline(x=0, color="black", linestyle="--", linewidth=1.0, alpha=0.4, zorder=1)
+
+    # Plot base scatter.
+    for cluster_id in sorted(df_all["cluster_id"].unique()):
+        cluster_data = df_all[df_all["cluster_id"] == cluster_id]
+        color = colors[int(cluster_id) % len(colors)]
+        ax.scatter(
+            cluster_data["pc_1"],
+            cluster_data["pc_2"],
+            s=15,
+            color=color,
+            alpha=0.15,
+            label=f"Cluster {int(cluster_id)} Population",
+            zorder=2,
+        )
+
+    # Plot background.
+    for cluster_id in range(gmm.n_components):
+        color = colors[cluster_id % len(colors)]
+
+        draw_gmm_ellipse(
+            center_coords=gmm.means_[cluster_id],
+            covariance_matrix=gmm.covariances_[cluster_id],
+            ax=ax,
+            edgecolor=color,
+            facecolor="none",
+            linestyle="--",
+            alpha=0.8,
+            linewidth=2,
+            zorder=3,
+        )
+        ax.scatter(
+            gmm.means_[cluster_id][0],
+            gmm.means_[cluster_id][1],
+            s=120,
+            color=color,
+            marker="X",
+            edgecolors="black",
+            linewidths=1.5,
+            zorder=6,
+        )
+
+    # Plot first scatter.
+    df_pure = df_targets[df_targets["selection_category"].str.startswith("pure_")].copy()
+    for cluster_id in sorted(df_pure["cluster_id"].unique()):
+        pure_cluster_data = df_pure[df_pure["cluster_id"] == cluster_id]
+        color = colors[int(cluster_id) % len(colors)]
+        ax.scatter(
+            pure_cluster_data["pc_1"],
+            pure_cluster_data["pc_2"],
+            s=80,
+            facecolors="none",
+            edgecolors=color,
+            linewidths=2.5,
+            marker="o",
+            label=f"Selected Pure (Cluster {int(cluster_id)})",
+            zorder=4,
+        )
+
+    # Plot second scatter.
+    df_hybrid = df_targets[df_targets["selection_category"].str.startswith("hybrid_")]
+    hybrid_color = colors[len(sorted(df_all["cluster_id"].unique())) % len(colors)]
+    ax.scatter(
+        df_hybrid["pc_1"],
+        df_hybrid["pc_2"],
+        s=100,
+        color=hybrid_color,
+        marker="^",
+        edgecolors="black",
+        linewidths=0.5,
+        label="Selected Hybrid",
+        zorder=5,
+    )
+
+    # Configure axes.
+    ax.set_title("Target Personas in PCA Space")
+    ax.set_xlabel("Principal Component 1")
+    ax.set_ylabel("Principal Component 2")
+    ax.legend(loc="upper right", bbox_to_anchor=(1.3, 1.0))
+
+    # Save plot.
+    fig.savefig(config.TARGET_PERSONAS_PLOT_PATH)
+    logging.info("Successfully saved target personas plot to %s", config.TARGET_PERSONAS_PLOT_PATH)
+    plt.close(fig)
+
+
 def run_visualizations() -> None:
     """Execute all visualization generations."""
     logging.info("Starting visualizations generation...")
@@ -639,6 +745,7 @@ def run_visualizations() -> None:
     plot_external_player_cluster_assignments()
     plot_external_player_period_cluster_distribution()
     plot_external_player_cluster_stability()
+    plot_target_personas()
 
     logging.info("Successfully generated all visualizations.")
 
