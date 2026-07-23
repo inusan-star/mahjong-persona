@@ -71,6 +71,24 @@ def run_persona_selection() -> None:
 
     logging.info("Selected %d hybrid archetype players.", hybrid_count)
 
+    # Random Archetypes Selection.
+    remaining_df = df_features[~df_features.index.isin(selected_indices)]
+    random_indices = remaining_df.sample(
+        n=config.NUM_RANDOM,
+        random_state=config.RANDOM_SEED,
+    ).index
+
+    random_count = 0
+
+    for idx in random_indices:
+        selected_indices.add(idx)
+        row_data = df_features.loc[idx].copy()
+        row_data["selection_category"] = "random"
+        rows_list.append(row_data)
+        random_count += 1
+
+    logging.info("Selected %d random archetype players.", random_count)
+
     # Create DataFrame for selected target personas.
     df_targets = pd.DataFrame(rows_list).reset_index(drop=True)
 
@@ -80,9 +98,11 @@ def run_persona_selection() -> None:
         "cluster_count": num_clusters,
         "num_pure_per_cluster": config.NUM_PURE_PER_CLUSTER,
         "num_hybrid_per_pair": config.NUM_HYBRID_PER_PAIR,
+        "num_random_target_personas": config.NUM_RANDOM,
         "total_selected_players": len(df_targets),
         "pure_archetypes_count": pure_count,
         "hybrid_archetypes_count": hybrid_count,
+        "random_archetypes_count": random_count,
     }
     config.TARGET_PERSONAS_SUMMARY_PATH.write_text(json.dumps(summary_data, indent=2), encoding="utf-8")
     logging.info("Successfully saved target personas summary to %s", config.TARGET_PERSONAS_SUMMARY_PATH)

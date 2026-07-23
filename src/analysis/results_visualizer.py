@@ -712,6 +712,21 @@ def plot_target_personas() -> None:
         zorder=5,
     )
 
+    # Plot third scatter.
+    df_random = df_targets[df_targets["selection_category"] == "random"]
+    random_color = colors[(len(sorted(df_all["cluster_id"].unique())) + 1) % len(colors)]
+    ax.scatter(
+        df_random["pc_1"],
+        df_random["pc_2"],
+        s=90,
+        color=random_color,
+        marker="s",
+        edgecolors="black",
+        linewidths=0.5,
+        label="Selected Random",
+        zorder=5,
+    )
+
     # Configure axes.
     ax.set_title("Target Personas in PCA Space")
     ax.set_xlabel("Principal Component 1")

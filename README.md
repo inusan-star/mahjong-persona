@@ -163,7 +163,7 @@ python src/analysis/player_mapper.py
 
 ### 7. Select Target Personas
 
-Select representative target players (pure and hybrid archetypes) based on the topology of the Gaussian Mixture Model (GMM) responsibilities.
+Select representative target players (pure, hybrid, and random archetypes) based on the topology of the Gaussian Mixture Model (GMM) responsibilities.
 
 ```bash
 python src/analysis/persona_selector.py
@@ -171,7 +171,7 @@ python src/analysis/persona_selector.py
 
 **Output Files:**
 
-- `results/analysis/summaries/target_personas_summary.json`: Aggregated summary counts of the selected pure and hybrid target personas.
+- `results/analysis/summaries/target_personas_summary.json`: Aggregated summary counts of the selected pure, hybrid, and random target personas.
 - `results/analysis/tables/target_personas.csv`: Detailed feature profiles and selection categories for the final representative target players.
 
 ### 8. Generate Analysis Visualizations
@@ -195,4 +195,4 @@ python src/analysis/results_visualizer.py
 - `results/analysis/figures/external_player_cluster_assignments_plot.png`: High-fidelity empirical scatter plot mapping external player distributions over baseline Tenhou GMM confidence boundaries.
 - `results/analysis/figures/external_player_period_cluster_distribution_plot.png`: Stacked volumetric bar chart tracing macro-level distribution ratio migrations of style classifications across historical periods.
 - `results/analysis/figures/external_player_cluster_stability_plot.png`: Longitudinal consistency tracking histogram analyzing major style classification retention density over multi-period horizons.
-- `results/analysis/figures/target_personas_plot.png`: High-fidelity spatial diagnostic scatter plot isolating and highlighting the localized topology of selected pure and hybrid archetype players.
+- `results/analysis/figures/target_personas_plot.png`: High-fidelity spatial diagnostic scatter plot isolating and highlighting the localized topology of selected pure, hybrid, and random archetype players.
