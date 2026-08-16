@@ -10,6 +10,7 @@ PROJECT_ROOT = SRC_ROOT.parent
 
 # Data Directories
 DATA_DIR = PROJECT_ROOT / "data"
+META_DIR = DATA_DIR / "meta"
 MJLOG_DIR = DATA_DIR / "mjlogs"
 JSON_LOG_DIR = DATA_DIR / "json_logs"
 DB_DIR = DATA_DIR / "db"
@@ -17,6 +18,7 @@ ARTIFACTS_DIR = DATA_DIR / "artifacts"
 RAW_DIR = DATA_DIR / "raw"
 
 # Data Files
+MJLOG_LIST_PATH = META_DIR / "mjlog_list_{year}.txt"
 MAHJONG_DB_PATH = DB_DIR / "mahjong.duckdb"
 PROCESS_METRICS_PATH = ARTIFACTS_DIR / "process_metrics.parquet"
 SCALER_PATH = ARTIFACTS_DIR / "scaler.pkl"
