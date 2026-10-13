@@ -130,7 +130,7 @@ python src/analysis/strength_evaluator.py
 Generate a CSV template for external player statistics. Populate this template with player statistics across arbitrary periods to project them into the learned style space and predict their persona classifications.
 
 ```bash
-python src/analysis/template_generator.py
+python src/data/template_generator.py
 ```
 
 After generating the file, input your target external player statistics formatted as follows:
