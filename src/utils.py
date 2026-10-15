@@ -1,6 +1,7 @@
 import logging
 import warnings
 
+from cycler import cycler
 import matplotlib.pyplot as plt
 from rich.logging import RichHandler
 from tqdm import TqdmExperimentalWarning
@@ -35,7 +36,7 @@ def setup_plot_style() -> None:
             "axes.grid": True,
             "axes.labelsize": 14,
             "axes.linewidth": 1.5,
-            "axes.prop_cycle": plt.cycler("color", colors),
+            "axes.prop_cycle": cycler("color", colors),
             "axes.spines.right": False,
             "axes.spines.top": False,
             "axes.titlesize": 16,

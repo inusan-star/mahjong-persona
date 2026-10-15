@@ -3,6 +3,7 @@ import logging
 import pickle
 from typing import cast
 
+from matplotlib.axes import Axes
 from matplotlib.patches import Ellipse
 from matplotlib.projections.polar import PolarAxes
 import matplotlib.pyplot as plt
@@ -13,7 +14,7 @@ import src.config as config
 import src.utils as utils
 
 
-def draw_gmm_ellipse(center_coords: np.ndarray, covariance_matrix: np.ndarray, ax: plt.Axes, **kwargs) -> None:
+def draw_gmm_ellipse(center_coords: np.ndarray, covariance_matrix: np.ndarray, ax: Axes, **kwargs) -> None:
     """Draw a 95% confidence ellipse for a GMM cluster."""
     scale = np.sqrt(-2 * np.log(0.05))
 
@@ -589,7 +590,7 @@ def plot_external_player_cluster_stability() -> None:
     # Plot histogram.
     ax.hist(
         df_multi["mode_cluster_ratio"],
-        bins=np.linspace(0, 1.0, 11),
+        bins=np.linspace(0, 1.0, 11).tolist(),
         alpha=0.7,
         edgecolor="black",
         label="Player Count",

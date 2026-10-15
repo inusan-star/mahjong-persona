@@ -29,7 +29,7 @@ def evaluate_cluster_strength(conn: duckdb.DuckDBPyConnection) -> dict:
     f_statistic_score, p_value_score = stats.f_oneway(*score_groups)
 
     # Calculate Eta-squared and Standard Deviations for rank.
-    all_ranks = df_ranks["rank"].values
+    all_ranks = df_ranks["rank"].to_numpy()
     grand_mean_rank = np.mean(all_ranks)
     ss_total_rank = np.sum((all_ranks - grand_mean_rank) ** 2)
 
@@ -44,7 +44,7 @@ def evaluate_cluster_strength(conn: duckdb.DuckDBPyConnection) -> dict:
     eta_squared_rank = float(ss_between_rank / ss_total_rank) if ss_total_rank > 0 else 0.0
 
     # Calculate Eta-squared and Standard Deviations for final score.
-    all_scores = df_ranks["final_score"].values
+    all_scores = df_ranks["final_score"].to_numpy()
     grand_mean_score = np.mean(all_scores)
     ss_total_score = np.sum((all_scores - grand_mean_score) ** 2)
 

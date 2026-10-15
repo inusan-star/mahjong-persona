@@ -118,7 +118,7 @@ def run_clustering() -> None:
     # GMM cluster centers in PCA space.
     df_centers = (
         pd.DataFrame(
-            gmm_optimal.means_,
+            np.asarray(gmm_optimal.means_),
             columns=pc_cols,
             index=[f"Cluster_{i}" for i in range(optimal_component_count)],
         )

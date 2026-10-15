@@ -1,3 +1,5 @@
+from typing import cast
+
 import mjx
 from mjx import utils
 import numpy as np
@@ -113,7 +115,7 @@ class StateEncoder:
 
                 tiles_count = [0] * 34
 
-                for tile in event.open().tiles():
+                for tile in cast(mjx.Open, event.open()).tiles():
                     tiles_count[tile.type()] += 1
 
                     if tile.is_red():
@@ -122,7 +124,7 @@ class StateEncoder:
                 opened[player].append(tiles_count)
 
             elif event_type == mjx.EventType.ADDED_KAN:
-                tile = event.open().last_tile()
+                tile = cast(mjx.Open, event.open()).last_tile()
 
                 for tiles_count in opened[player]:
                     if tiles_count[tile.type()] == 3:
@@ -169,7 +171,7 @@ class StateEncoder:
                 is_riichi[player] = True
 
             elif event_type in [mjx.EventType.DISCARD, mjx.EventType.TSUMOGIRI]:
-                tile = event.tile()
+                tile = cast(mjx.Tile, event.tile())
                 tile_type = tile.type()
                 discard_history[player].append(tile_type)
 
