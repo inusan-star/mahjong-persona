@@ -2,6 +2,119 @@
 
 This repository provides a framework for building Mahjong AI agents that imitate specific player personas through behavior cloning.
 
+## Project Structure
+
+Each output file is annotated with the script that generates it in brackets.
+
+<details>
+<summary>Directory tree</summary>
+
+```text
+mahjong-persona/
+├── data/
+│   ├── artifacts/
+│   │   ├── clustering_features.parquet                 # [style_clusterer.py] PCA features with hard cluster IDs and soft responsibilities.
+│   │   ├── game_action_histograms.npz                  # [dataset_builder.py] Seat-wise action histograms and validity flags of all games.
+│   │   ├── gmm_model.pkl                               # [style_clusterer.py] Fitted GMM.
+│   │   ├── pca_features.parquet                        # [pca_reducer.py] Principal component scores of valid players.
+│   │   ├── pca_model.pkl                               # [pca_reducer.py] Fitted PCA model.
+│   │   ├── process_metrics.parquet                     # [metrics_calculator.py] Process metrics of valid players.
+│   │   └── scaler.pkl                                  # [pca_reducer.py] Fitted StandardScaler.
+│   ├── dataset/
+│   │   ├── base/                                       # [dataset_builder.py --target base]
+│   │   │   ├── {train,valid,test}/                     # Shuffled shards of each split.
+│   │   │   │   ├── action_*.npy                        # Action IDs (0–179).
+│   │   │   │   ├── key_*.npy                           # Decision keys (game, round, decision, and seat indices).
+│   │   │   │   ├── legal_action_*.npy                  # Legal action masks (180), stored as packed bits.
+│   │   │   │   └── state_*.npy                         # Encoded states (34 × 373), stored as packed bits.
+│   │   │   ├── metadata.json                           # State shape, action count, decision key fields, and shard sizes of each split.
+│   │   │   └── split_games.parquet                     # Split and sampled decision counts of each game.
+│   │   └── finetune/                                   # [dataset_builder.py --target finetune]
+│   │       ├── persona_{000..099}/{train,valid,test}/  # Shuffled shards of each persona and split.
+│   │       ├── metadata.json                           # State shape, action count, decision key fields, and shard sizes of each persona and split.
+│   │       └── split_games.parquet                     # Split games and seats of each persona.
+│   ├── db/
+│   │   └── mahjong.duckdb                              # [db_initializer.py, data_ingestor.py] DuckDB database of games, game_results, and round_player_stats.
+│   ├── json_logs/{YYYY}/                               # [mjlog_converter.py] JSON logs converted from .mjlog files.
+│   ├── meta/
+│   │   └── mjlog_list_{YYYY}.txt                       # Yearly ID lists of the .mjlog files used.
+│   ├── mjlogs/{YYYY}/                                  # Tenhou .mjlog files by year (placed manually).
+│   └── raw/
+│       └── player_stats.csv                            # [template_generator.py] Input template for external player statistics.
+├── mjx-convert/  # Custom fork of mjx-convert (cloned during setup).
+├── results/
+│   ├── analysis/
+│   │   ├── figures/                                                  # [results_visualizer.py]
+│   │   │   ├── cluster_matchup_stats_plot.png                        # Heatmaps of average rank and final score against opponent clusters.
+│   │   │   ├── cluster_strength_stats_plot.png                       # Bar charts of average rank and final score of each cluster.
+│   │   │   ├── external_player_cluster_assignments_plot.png          # Scatter plot of external players over Tenhou GMM ellipses.
+│   │   │   ├── external_player_cluster_stability_plot.png            # Histogram of mode cluster ratios of each player.
+│   │   │   ├── external_player_period_cluster_distribution_plot.png  # Stacked bar chart of cluster ratios of each period.
+│   │   │   ├── gmm_cluster_original_metrics_plot.png                 # Radar chart of normalized process metrics of each cluster.
+│   │   │   ├── gmm_clusters_scatter_plot.png                         # Scatter plot of GMM clusters, weights, and 95% ellipses.
+│   │   │   ├── gmm_evaluation_stats_plot.png                         # Line plot of AIC and BIC over component counts.
+│   │   │   ├── pca_factor_loadings_plot.png                          # Bar chart of PCA loadings of process metrics.
+│   │   │   ├── pca_variance_stats_plot.png                           # Bar and line chart of explained variance ratios.
+│   │   │   ├── target_personas_plot.png                              # Scatter plot of the selected pure, hybrid, and random personas.
+│   │   │   └── volume_filtering_stats_plot.png                       # Line plot of player counts over round thresholds.
+│   │   ├── summaries/
+│   │   │   ├── cluster_strength_significance_summary.json            # [strength_evaluator.py] ANOVA results, effect size, and standard deviations of cluster strength.
+│   │   │   ├── clustering_features_summary.json                      # [style_clusterer.py] GMM selection results and criterion scores.
+│   │   │   ├── external_player_mapping_summary.json                  # [player_mapper.py] Input overview and style stability statistics of external players.
+│   │   │   ├── pca_features_summary.json                             # [pca_reducer.py] PCA settings and explained variance.
+│   │   │   ├── process_metrics_summary.json                          # [metrics_calculator.py] Round threshold and player counts before and after filtering.
+│   │   │   └── target_personas_summary.json                          # [persona_selector.py] Counts of the selected pure, hybrid, and random personas.
+│   │   └── tables/
+│   │       ├── cluster_matchup_stats.csv                             # [strength_evaluator.py] Average rank and final score against each opponent cluster.
+│   │       ├── cluster_strength_stats.csv                            # [strength_evaluator.py] Average rank and final score of each cluster.
+│   │       ├── external_player_cluster_assignments.csv               # [player_mapper.py] Hard cluster IDs and soft responsibilities of each player and period.
+│   │       ├── external_player_cluster_stability.csv                 # [player_mapper.py] Cluster stability of each player over periods.
+│   │       ├── external_player_period_cluster_distribution.csv       # [player_mapper.py] Cluster ratios of each period.
+│   │       ├── gmm_cluster_centers.csv                               # [style_clusterer.py] Cluster centers in PCA space and mixing weights.
+│   │       ├── gmm_cluster_original_metrics.csv                      # [style_clusterer.py] Responsibility-weighted process metrics of each cluster.
+│   │       ├── gmm_evaluation_stats.csv                              # [style_clusterer.py] AIC and BIC over component counts.
+│   │       ├── pca_factor_loadings.csv                               # [pca_reducer.py] PCA loadings of process metrics.
+│   │       ├── pca_variance_stats.csv                                # [pca_reducer.py] Eigenvalues and explained variance ratios of all components.
+│   │       ├── process_metrics_description.csv                       # [metrics_calculator.py] Descriptive statistics of process metrics.
+│   │       ├── target_personas.csv                                   # [persona_selector.py] Features and categories of the selected personas.
+│   │       └── volume_filtering_stats.csv                            # [metrics_calculator.py] Player counts over round thresholds.
+│   └── data/                                                         # [dataset_builder.py]
+│       ├── summaries/
+│       │   ├── base_dataset_summary.json                             # Game exclusion, split sizes, and distribution deviations.
+│       │   └── finetune_dataset_summary.json                         # Sample counts and distribution deviations over personas.
+│       └── tables/
+│           ├── base_dataset_action_distribution.csv                  # Action counts and ratios of the population and each split.
+│           ├── base_dataset_category_distribution.csv                # Action category counts and ratios of the population and each split.
+│           ├── finetune_dataset_category_distribution.csv            # Action category counts and ratios of each persona and split.
+│           └── finetune_dataset_stats.csv                            # Split sizes and distribution deviations of each persona.
+├── src/
+│   ├── analysis/
+│   │   ├── metrics_calculator.py  # Calculate process metrics.
+│   │   ├── pca_reducer.py         # Reduce dimensions via PCA.
+│   │   ├── persona_selector.py    # Select target personas.
+│   │   ├── player_mapper.py       # Map external player statistics.
+│   │   ├── results_visualizer.py  # Generate analysis visualizations.
+│   │   ├── strength_evaluator.py  # Evaluate cluster performance.
+│   │   └── style_clusterer.py     # Cluster play styles via GMM.
+│   ├── data/
+│   │   ├── dataset_builder.py     # Build the base and fine-tuning datasets.
+│   │   ├── mjlog_converter.py     # Convert mjlog files to JSON with mjx-convert.
+│   │   ├── state_encoder.py       # Encode observations into 34 × 373 features.
+│   │   └── template_generator.py  # Generate the external player statistics template.
+│   ├── db/
+│   │   ├── data_ingestor.py       # Ingest JSON logs into DuckDB.
+│   │   ├── db_initializer.py      # Initialize the DuckDB schema.
+│   │   └── db_query.py            # SQL queries shared by scripts.
+│   ├── config.py                  # Path, execution, analysis, and dataset settings.
+│   └── utils.py                   # Logging and plot style settings.
+├── .gitignore       # Git ignore rules.
+├── environment.yml  # Conda environment definition (Python 3.9 and dependencies).
+├── pyproject.toml   # Package, mypy, and Pyright settings.
+└── README.md        # Project overview and usage.
+```
+
+</details>
+
 ## Environment Setup
 
 ### 1. Create and Activate Conda Environment
@@ -70,13 +183,6 @@ Calculate player process metrics from raw database statistics and perform minimu
 python src/analysis/metrics_calculator.py
 ```
 
-**Output Files:**
-
-- `data/artifacts/process_metrics.parquet`: Process metrics matrix for valid players.
-- `results/analysis/summaries/process_metrics_summary.json`: Ingestion and filtering summary statistics.
-- `results/analysis/tables/process_metrics_description.csv`: Descriptive statistics summary table of process metrics.
-- `results/analysis/tables/volume_filtering_stats.csv`: Player distribution across different round thresholds.
-
 ### 2. Reduce Dimensions via PCA
 
 Standardize the calculated process metrics and apply Principal Component Analysis (PCA) to project the multi-dimensional style features into a lower-dimensional space.
@@ -84,15 +190,6 @@ Standardize the calculated process metrics and apply Principal Component Analysi
 ```bash
 python src/analysis/pca_reducer.py
 ```
-
-**Output Files:**
-
-- `data/artifacts/scaler.pkl`: Pickled StandardScaler instance for inference.
-- `data/artifacts/pca_model.pkl`: Pickled optimal PCA model instance.
-- `data/artifacts/pca_features.parquet`: Dimensionally reduced principal components matrix.
-- `results/analysis/summaries/pca_features_summary.json`: PCA configuration and variance metrics summary.
-- `results/analysis/tables/pca_variance_stats.csv`: Full eigenvalues and cumulative explained variance ratio table.
-- `results/analysis/tables/pca_factor_loadings.csv`: Factor loadings mapping metrics onto principal components.
 
 ### 3. Probabilistic Style Clustering via GMM
 
@@ -102,15 +199,6 @@ Evaluate the optimal number of style clusters using BIC/AIC criteria and fit a G
 python src/analysis/style_clusterer.py
 ```
 
-**Output Files:**
-
-- `data/artifacts/gmm_model.pkl`: Pickled optimal Gaussian Mixture Model instance.
-- `data/artifacts/clustering_features.parquet`: Projected features matrix containing hard cluster IDs and soft responsibilities.
-- `results/analysis/summaries/clustering_features_summary.json`: GMM model selection results and criteria scores summary.
-- `results/analysis/tables/gmm_evaluation_stats.csv`: BIC and AIC scores computed across the tested component range.
-- `results/analysis/tables/gmm_cluster_centers.csv`: Cluster center coordinates in PCA space along with mixing coefficients.
-- `results/analysis/tables/gmm_cluster_original_metrics.csv`: Soft-assignment weighted means mapped back to original process metrics.
-
 ### 4. Evaluate Cluster Performance
 
 Evaluate the absolute gameplay strength, statistical significance, and inter-cluster matchup compatibility matrices for each style cluster.
@@ -118,12 +206,6 @@ Evaluate the absolute gameplay strength, statistical significance, and inter-clu
 ```bash
 python src/analysis/strength_evaluator.py
 ```
-
-**Output Files:**
-
-- `results/analysis/summaries/cluster_strength_significance_summary.json`: ANOVA test results, p-values, effect sizes, and standard deviations summary.
-- `results/analysis/tables/cluster_strength_stats.csv`: Absolute strength metrics including average ranks and scores per cluster.
-- `results/analysis/tables/cluster_matchup_stats.csv`: Direct head-to-head matchup win-loss records and score matrices across clusters.
 
 ### 5. Generate External Player Statistics Template
 
@@ -142,10 +224,6 @@ period,player_name,call_rate,riichi_rate,win_rate,deal_in_rate,avg_win_score,avg
 2025,Player_A,0.32,0.22,0.24,0.10,6800,4800
 ```
 
-**Output Files:**
-
-- `data/raw/player_stats.csv`: Blank input CSV template for external player statistics evaluation.
-
 ### 6. Map External Player Statistics
 
 Map external player statistics into the learned space to predict cluster assignments, analyze macro distribution ratios across periods, and evaluate long-term style stability.
@@ -153,13 +231,6 @@ Map external player statistics into the learned space to predict cluster assignm
 ```bash
 python src/analysis/player_mapper.py
 ```
-
-**Output Files:**
-
-- `results/analysis/summaries/external_player_mapping_summary.json`: Ingestion overview and macro-level macro stability statistics summary.
-- `results/analysis/tables/external_player_cluster_assignments.csv`: Hard cluster assignments and soft responsibilities mapped per player and period.
-- `results/analysis/tables/external_player_period_cluster_distribution.csv`: Volumetric distribution ratios of style classifications aggregated per period.
-- `results/analysis/tables/external_player_cluster_stability.csv`: Longitudinal tracking metrics evaluating consistency of style classifications over time.
 
 ### 7. Select Target Personas
 
@@ -169,11 +240,6 @@ Select representative target players (pure, hybrid, and random archetypes) based
 python src/analysis/persona_selector.py
 ```
 
-**Output Files:**
-
-- `results/analysis/summaries/target_personas_summary.json`: Aggregated summary counts of the selected pure, hybrid, and random target personas.
-- `results/analysis/tables/target_personas.csv`: Detailed feature profiles and selection categories for the final representative target players.
-
 ### 8. Generate Analysis Visualizations
 
 Generate visualization plots for the play style analysis.
@@ -182,17 +248,20 @@ Generate visualization plots for the play style analysis.
 python src/analysis/results_visualizer.py
 ```
 
-**Output Files:**
+## Dataset Construction
 
-- `results/analysis/figures/volume_filtering_stats_plot.png`: Line plot evaluating player retention counts across varying round volume filtering thresholds.
-- `results/analysis/figures/pca_variance_stats_plot.png`: Dual-axis bar and line chart illustrating individual and cumulative explained variance ratios per principal component.
-- `results/analysis/figures/pca_factor_loadings_plot.png`: Horizontal bar chart breaking down structural factor loadings of mahjong process metrics onto primary components.
-- `results/analysis/figures/gmm_evaluation_stats_plot.png`: Information criteria (AIC/BIC) line curves identifying the optimal Gaussian mixture component count topology.
-- `results/analysis/figures/gmm_clusters_scatter_plot.png`: Two-dimensional scatter plot displaying baseline Tenhou GMM clusters, weights, and 95% confidence intervals in style space.
-- `results/analysis/figures/gmm_cluster_original_metrics_plot.png`: Multidimensional radar profile chart tracking normalized baseline process metrics for each style classification.
-- `results/analysis/figures/cluster_strength_stats_plot.png`: Subplot bar charts comparing empirical performance and absolute strength (average rank and final score) across style clusters.
-- `results/analysis/figures/cluster_matchup_stats_plot.png`: Symmetric cross-matchup heatmaps evaluating operational compatibility, rank, and final score deviations against opponents.
-- `results/analysis/figures/external_player_cluster_assignments_plot.png`: High-fidelity empirical scatter plot mapping external player distributions over baseline Tenhou GMM confidence boundaries.
-- `results/analysis/figures/external_player_period_cluster_distribution_plot.png`: Stacked volumetric bar chart tracing macro-level distribution ratio migrations of style classifications across historical periods.
-- `results/analysis/figures/external_player_cluster_stability_plot.png`: Longitudinal consistency tracking histogram analyzing major style classification retention density over multi-period horizons.
-- `results/analysis/figures/target_personas_plot.png`: High-fidelity spatial diagnostic scatter plot isolating and highlighting the localized topology of selected pure, hybrid, and random archetype players.
+### 1. Build Base Dataset
+
+Build the base dataset from all games without target personas, sampling strategic decisions to match the population action ratio.
+
+```bash
+python src/data/dataset_builder.py --target base
+```
+
+### 2. Build Fine-tuning Dataset
+
+Build a fine-tuning dataset for each target persona from all strategic decisions in randomly sampled games.
+
+```bash
+python src/data/dataset_builder.py --target finetune
+```

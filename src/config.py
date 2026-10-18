@@ -16,6 +16,9 @@ JSON_LOG_DIR = DATA_DIR / "json_logs"
 DB_DIR = DATA_DIR / "db"
 ARTIFACTS_DIR = DATA_DIR / "artifacts"
 RAW_DIR = DATA_DIR / "raw"
+DATASET_DIR = DATA_DIR / "dataset"
+BASE_DATASET_DIR = DATASET_DIR / "base"
+FINETUNE_DATASET_DIR = DATASET_DIR / "finetune"
 
 # Data Files
 MJLOG_LIST_PATH = META_DIR / "mjlog_list_{year}.txt"
@@ -27,6 +30,11 @@ PCA_FEATURES_PATH = ARTIFACTS_DIR / "pca_features.parquet"
 GMM_MODEL_PATH = ARTIFACTS_DIR / "gmm_model.pkl"
 CLUSTERING_FEATURES_PATH = ARTIFACTS_DIR / "clustering_features.parquet"
 PLAYER_STATS_PATH = RAW_DIR / "player_stats.csv"
+GAME_ACTION_HISTOGRAMS_PATH = ARTIFACTS_DIR / "game_action_histograms.npz"
+BASE_SPLIT_GAMES_PATH = BASE_DATASET_DIR / "split_games.parquet"
+BASE_DATASET_METADATA_PATH = BASE_DATASET_DIR / "metadata.json"
+FINETUNE_SPLIT_GAMES_PATH = FINETUNE_DATASET_DIR / "split_games.parquet"
+FINETUNE_DATASET_METADATA_PATH = FINETUNE_DATASET_DIR / "metadata.json"
 
 # Results Directories
 RESULTS_DIR = PROJECT_ROOT / "results"
@@ -34,6 +42,9 @@ RESULTS_ANALYSIS_DIR = RESULTS_DIR / "analysis"
 RESULTS_ANALYSIS_SUMMARIES_DIR = RESULTS_ANALYSIS_DIR / "summaries"
 RESULTS_ANALYSIS_TABLES_DIR = RESULTS_ANALYSIS_DIR / "tables"
 RESULTS_ANALYSIS_FIGURES_DIR = RESULTS_ANALYSIS_DIR / "figures"
+RESULTS_DATA_DIR = RESULTS_DIR / "data"
+RESULTS_DATA_SUMMARIES_DIR = RESULTS_DATA_DIR / "summaries"
+RESULTS_DATA_TABLES_DIR = RESULTS_DATA_DIR / "tables"
 
 # Analysis Summaries
 PROCESS_METRICS_SUMMARY_PATH = RESULTS_ANALYSIS_SUMMARIES_DIR / "process_metrics_summary.json"
@@ -72,6 +83,16 @@ EXTERNAL_PLAYER_PERIOD_CLUSTER_DISTRIBUTION_PLOT_PATH = RESULTS_ANALYSIS_FIGURES
 EXTERNAL_PLAYER_CLUSTER_STABILITY_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "external_player_cluster_stability_plot.png"
 TARGET_PERSONAS_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "target_personas_plot.png"
 
+# Data Summaries
+BASE_DATASET_SUMMARY_PATH = RESULTS_DATA_SUMMARIES_DIR / "base_dataset_summary.json"
+FINETUNE_DATASET_SUMMARY_PATH = RESULTS_DATA_SUMMARIES_DIR / "finetune_dataset_summary.json"
+
+# Data Tables
+BASE_DATASET_ACTION_DISTRIBUTION_PATH = RESULTS_DATA_TABLES_DIR / "base_dataset_action_distribution.csv"
+BASE_DATASET_CATEGORY_DISTRIBUTION_PATH = RESULTS_DATA_TABLES_DIR / "base_dataset_category_distribution.csv"
+FINETUNE_DATASET_STATS_PATH = RESULTS_DATA_TABLES_DIR / "finetune_dataset_stats.csv"
+FINETUNE_DATASET_CATEGORY_DISTRIBUTION_PATH = RESULTS_DATA_TABLES_DIR / "finetune_dataset_category_distribution.csv"
+
 # ==================================================
 # Execution Settings.
 # ==================================================
@@ -79,12 +100,12 @@ RANDOM_SEED = 42
 NUM_PROCESSES = 16
 SUBPROCESS_TIMEOUT = 60
 CHUNK_SIZE = 100
-DB_BATCH_SIZE = 1000
+DB_BATCH_SIZE = 1_000
 
 # ==================================================
 # Analysis Settings.
 # ==================================================
-MIN_ROUNDS_THRESHOLD = 10000
+MIN_ROUNDS_THRESHOLD = 10_000
 OPTIMAL_PCA_COMPONENTS = 2
 MIN_GMM_COMPONENTS = 2
 MAX_GMM_COMPONENTS = 10
@@ -100,3 +121,38 @@ PROCESS_METRICS_MAPPING = {
     "avg_deal_in_score": "Average Deal-in Score",
 }
 PROCESS_METRICS_COLS = list(PROCESS_METRICS_MAPPING.keys())
+
+# ==================================================
+# Dataset Settings.
+# ==================================================
+NUM_ACTIONS = 180
+DECISION_KEY_DTYPE = [
+    ("game_index", "int32"),
+    ("round_index", "uint8"),
+    ("decision_index", "uint16"),
+    ("seat_index", "uint8"),
+]
+SHARD_SIZE = 1_000_000
+BASE_SPLIT_SAMPLES = {
+    "train": 60_000_000,
+    "valid": 3_000_000,
+    "test": 3_000_000,
+}
+FINETUNE_GAMES_PER_PERSONA = 900
+FINETUNE_SPLIT_RATIOS = {
+    "train": 7,
+    "valid": 1,
+    "test": 1,
+}
+ACTION_CATEGORY_RANGES = {
+    "discard": (0, 37),
+    "tsumogiri": (37, 74),
+    "chi": (74, 104),
+    "pon": (104, 141),
+    "kan": (141, 175),
+    "tsumo": (175, 176),
+    "ron": (176, 177),
+    "riichi": (177, 178),
+    "abortive_draw_nine_terminals": (178, 179),
+    "pass": (179, 180),
+}

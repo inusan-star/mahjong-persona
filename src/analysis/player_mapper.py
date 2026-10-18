@@ -129,7 +129,7 @@ def run_player_mapping() -> None:
     # Save summary.
     config.RESULTS_ANALYSIS_SUMMARIES_DIR.mkdir(parents=True, exist_ok=True)
 
-    periods_with_multi_clusters = int((df_distribution.groupby("period")["cluster_id"].nunique() >= 2).sum())
+    periods_with_multi_clusters = int((df_distribution[df_distribution["player_count"] > 0].groupby("period")["cluster_id"].nunique() >= 2).sum())
     multi_period_player_count = int(df_multi_period.shape[0])
     stable_player_count = int(df_multi_period["is_stable"].sum()) if multi_period_player_count > 0 else 0
 

@@ -9,7 +9,7 @@ class StateEncoder:
     """State encoder."""
 
     def __init__(self):
-        self._dim = 349
+        self._dim = 373
 
     def encode(self, obs: mjx.Observation) -> np.ndarray:
         """Encode observation."""
@@ -21,41 +21,50 @@ class StateEncoder:
         # Draw.
         feature[:, 5:7] = self._encode_draw(obs)
 
+        # Shanten.
+        feature[:, 7:15] = self._encode_shanten(obs)
+
+        # Legal Actions.
+        feature[:, 15:29] = self._encode_legal_actions(obs)
+
+        # Target Tile.
+        feature[:, 29:31] = self._encode_target_tile(obs)
+
         # Melds.
-        feature[:, 7:75] = self._encode_melds(obs)
+        feature[:, 31:99] = self._encode_melds(obs)
 
         # Discards.
-        feature[:, 75:195] = self._encode_discards(obs)
+        feature[:, 99:219] = self._encode_discards(obs)
 
         # Doras.
-        feature[:, 195:199] = self._encode_doras(obs)
+        feature[:, 219:223] = self._encode_doras(obs)
 
         # Self Winds.
-        feature[:, 199:215] = self._encode_self_winds(obs)
+        feature[:, 223:239] = self._encode_self_winds(obs)
 
         # Riichis.
-        feature[:, 215:219] = self._encode_riichis(obs)
+        feature[:, 239:243] = self._encode_riichis(obs)
 
         # Rankings.
-        feature[:, 219:235] = self._encode_rankings(obs)
+        feature[:, 243:259] = self._encode_rankings(obs)
 
         # Points.
-        feature[:, 235:315] = self._encode_points(obs)
+        feature[:, 259:339] = self._encode_points(obs)
 
         # Round Wind.
-        feature[:, 315:319] = self._encode_round_wind(obs)
+        feature[:, 339:343] = self._encode_round_wind(obs)
 
         # Round.
-        feature[:, 319:323] = self._encode_round(obs)
+        feature[:, 343:347] = self._encode_round(obs)
 
         # Honba.
-        feature[:, 323:327] = self._encode_honba(obs)
+        feature[:, 347:351] = self._encode_honba(obs)
 
         # Kyotaku.
-        feature[:, 327:331] = self._encode_kyotaku(obs)
+        feature[:, 351:355] = self._encode_kyotaku(obs)
 
         # Turn.
-        feature[:, 331:349] = self._encode_turn(obs)
+        feature[:, 355:373] = self._encode_turn(obs)
 
         return feature
 
@@ -78,19 +87,83 @@ class StateEncoder:
     def _encode_draw(self, obs: mjx.Observation) -> np.ndarray:
         """Draw (2 channels)."""
         res = np.zeros((34, 2), dtype=np.bool_)
+
+        for event in reversed(obs.events()):
+            if event.type() == mjx.EventType.RIICHI and event.who() == obs.who():
+                continue
+
+            if event.type() == mjx.EventType.DRAW and event.who() == obs.who():
+                tile = obs.draws()[-1]
+                res[tile.type(), 0] = True
+
+                if tile.is_red():
+                    res[tile.type(), 1] = True
+
+            break
+
+        return res
+
+    def _encode_shanten(self, obs: mjx.Observation) -> np.ndarray:
+        """Shanten (8 channels)."""
+        res = np.zeros((34, 8), dtype=np.bool_)
+        hand = obs.curr_hand()
+        res[:, min(hand.shanten_number() + 1, 5)] = True
+
+        for tile_type in hand.effective_discard_types():
+            res[tile_type, 6] = True
+
+        for tile_type in hand.effective_draw_types():
+            res[tile_type, 7] = True
+
+        return res
+
+    def _encode_legal_actions(self, obs: mjx.Observation) -> np.ndarray:
+        """Legal Actions (14 channels)."""
+        res = np.zeros((34, 14), dtype=np.bool_)
+        action_mask = obs.action_mask() > 0
+        red_tile_types = [4, 13, 22]
+        chi_tile_types = [suit * 9 + number for suit in range(3) for number in range(7)]
+        red_chi_tile_types = [suit * 9 + number for suit in range(3) for number in range(2, 5)]
+
+        res[:, 0] = action_mask[0:34]
+        res[red_tile_types, 1] = action_mask[34:37]
+        res[:, 2] = action_mask[37:71]
+        res[red_tile_types, 3] = action_mask[71:74]
+
+        res[chi_tile_types, 4] = action_mask[74:95]
+        res[red_chi_tile_types, 5] = action_mask[95:104]
+
+        res[:, 6] = action_mask[104:138]
+        res[red_tile_types, 7] = action_mask[138:141]
+        res[:, 8] = action_mask[141:175]
+
+        res[:, 9:14] = action_mask[175:180]
+
+        return res
+
+    def _encode_target_tile(self, obs: mjx.Observation) -> np.ndarray:
+        """Target Tile (2 channels)."""
+        res = np.zeros((34, 2), dtype=np.bool_)
         events = obs.events()
 
-        if len(events) == 0:
+        if len(events) == 0 or events[-1].who() == obs.who():
             return res
 
         last_event = events[-1]
 
-        if last_event.type() == mjx.EventType.DRAW:
-            tile = obs.draws()[-1]
-            res[tile.type(), 0] = True
+        if last_event.type() in [mjx.EventType.DISCARD, mjx.EventType.TSUMOGIRI]:
+            tile = cast(mjx.Tile, last_event.tile())
 
-            if tile.is_red():
-                res[tile.type(), 1] = True
+        elif last_event.type() == mjx.EventType.ADDED_KAN:
+            tile = cast(mjx.Open, last_event.open()).last_tile()
+
+        else:
+            return res
+
+        res[tile.type(), 0] = True
+
+        if tile.is_red():
+            res[tile.type(), 1] = True
 
         return res
 
@@ -219,7 +292,7 @@ class StateEncoder:
         for player in range(4):
             relative_player = (player - obs.who() + 4) % 4
             relative_player_offset = relative_player * 4
-            res[:, relative_player_offset + ((obs.round() + player) % 4)] = True
+            res[:, relative_player_offset + ((player - obs.dealer() + 4) % 4)] = True
 
         return res
 
@@ -281,7 +354,7 @@ class StateEncoder:
     def _encode_kyotaku(self, obs: mjx.Observation) -> np.ndarray:
         """Kyotaku (4 channels)."""
         res = np.zeros((34, 4), dtype=np.bool_)
-        kyotaku = obs.kyotaku()
+        kyotaku = obs.kyotaku() + sum(1 for event in obs.events() if event.type() == mjx.EventType.RIICHI_SCORE_CHANGE)
         res[:, min(kyotaku, 3)] = True
 
         return res

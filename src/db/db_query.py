@@ -23,6 +23,33 @@ def fetch_player_raw_stats(conn: duckdb.DuckDBPyConnection, is_ai: bool = False)
     return conn.execute(query, [is_ai]).fetchdf()
 
 
+def fetch_game_ids(conn: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    """Fetch the IDs of all games."""
+    query = """
+        SELECT
+            game_id
+        FROM games
+        ORDER BY game_id
+    """
+
+    return conn.execute(query).fetchdf()
+
+
+def fetch_target_game_seats(conn: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    """Fetch the games and seats of target personas."""
+    query = """
+        SELECT
+            r.player_name,
+            r.game_id,
+            r.seat_index
+        FROM targets t
+        JOIN game_results r ON t.player_name = r.player_name
+        ORDER BY r.player_name, r.game_id
+    """
+
+    return conn.execute(query).fetchdf()
+
+
 def fetch_cluster_strength(conn: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     """Fetch the absolute strength of each cluster."""
     query = """
