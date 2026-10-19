@@ -47,6 +47,7 @@ RESULTS_ANALYSIS_FIGURES_DIR = RESULTS_ANALYSIS_DIR / "figures"
 RESULTS_DATA_DIR = RESULTS_DIR / "data"
 RESULTS_DATA_SUMMARIES_DIR = RESULTS_DATA_DIR / "summaries"
 RESULTS_DATA_TABLES_DIR = RESULTS_DATA_DIR / "tables"
+RESULTS_DATA_FIGURES_DIR = RESULTS_DATA_DIR / "figures"
 
 # Analysis Summaries
 PROCESS_METRICS_SUMMARY_PATH = RESULTS_ANALYSIS_SUMMARIES_DIR / "process_metrics_summary.json"
@@ -94,6 +95,11 @@ BASE_DATASET_ACTION_DISTRIBUTION_PATH = RESULTS_DATA_TABLES_DIR / "base_dataset_
 BASE_DATASET_CATEGORY_DISTRIBUTION_PATH = RESULTS_DATA_TABLES_DIR / "base_dataset_category_distribution.csv"
 FINETUNE_DATASET_STATS_PATH = RESULTS_DATA_TABLES_DIR / "finetune_dataset_stats.csv"
 FINETUNE_DATASET_CATEGORY_DISTRIBUTION_PATH = RESULTS_DATA_TABLES_DIR / "finetune_dataset_category_distribution.csv"
+
+# Data Figures
+BASE_DATASET_CATEGORY_DISTRIBUTION_PLOT_PATH = RESULTS_DATA_FIGURES_DIR / "base_dataset_category_distribution_plot.png"
+FINETUNE_DATASET_CATEGORY_DISTRIBUTION_PLOT_PATH = RESULTS_DATA_FIGURES_DIR / "finetune_dataset_category_distribution_plot.png"
+FINETUNE_DATASET_STATS_PLOT_PATH = RESULTS_DATA_FIGURES_DIR / "finetune_dataset_stats_plot.png"
 
 # ==================================================
 # Execution Settings.

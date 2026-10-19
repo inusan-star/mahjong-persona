@@ -78,11 +78,15 @@ mahjong-persona/
 │   │       ├── process_metrics_description.csv                       # [metrics_calculator.py] Descriptive statistics of process metrics.
 │   │       ├── target_personas.csv                                   # [persona_selector.py] Features and categories of the selected personas.
 │   │       └── volume_filtering_stats.csv                            # [metrics_calculator.py] Player counts over round thresholds.
-│   └── data/                                                         # [dataset_builder.py]
-│       ├── summaries/
+│   └── data/
+│       ├── figures/                                                  # [dataset_visualizer.py]
+│       │   ├── base_dataset_category_distribution_plot.png           # Grouped bar chart of action category ratios of the population and each split.
+│       │   ├── finetune_dataset_category_distribution_plot.png       # Box plot of persona action category ratios relative to the base population.
+│       │   └── finetune_dataset_stats_plot.png                       # Histogram of train sample counts and box plot of distribution deviations.
+│       ├── summaries/                                                # [dataset_builder.py]
 │       │   ├── base_dataset_summary.json                             # Game exclusion, split sizes, and distribution deviations.
 │       │   └── finetune_dataset_summary.json                         # Sample counts and distribution deviations over personas.
-│       └── tables/
+│       └── tables/                                                   # [dataset_builder.py]
 │           ├── base_dataset_action_distribution.csv                  # Action counts and ratios of the population and each split.
 │           ├── base_dataset_category_distribution.csv                # Action category counts and ratios of the population and each split.
 │           ├── finetune_dataset_category_distribution.csv            # Action category counts and ratios of each persona and split.
@@ -98,6 +102,7 @@ mahjong-persona/
 │   │   └── style_clusterer.py     # Cluster play styles via GMM.
 │   ├── data/
 │   │   ├── dataset_builder.py     # Build the base and fine-tuning datasets.
+│   │   ├── dataset_visualizer.py  # Generate dataset visualizations.
 │   │   ├── mjlog_converter.py     # Convert mjlog files to JSON with mjx-convert.
 │   │   ├── state_encoder.py       # Encode observations into 34 × 373 features.
 │   │   └── template_generator.py  # Generate the external player statistics template.
@@ -266,4 +271,12 @@ Build a fine-tuning dataset for each target persona from all strategic decisions
 
 ```bash
 python src/data/dataset_builder.py --target finetune
+```
+
+### 3. Generate Dataset Visualizations
+
+Generate visualization plots for the base and fine-tuning datasets.
+
+```bash
+python src/data/dataset_visualizer.py
 ```
