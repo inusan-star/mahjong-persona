@@ -105,7 +105,9 @@ mahjong-persona/
 │   │   ├── data_ingestor.py       # Ingest JSON logs into DuckDB.
 │   │   ├── db_initializer.py      # Initialize the DuckDB schema.
 │   │   └── db_query.py            # SQL queries shared by scripts.
-│   ├── config.py                  # Path, execution, analysis, and dataset settings.
+│   ├── model/
+│   │   └── dataset_loader.py      # Load dataset shards onto the GPU.
+│   ├── config.py                  # Path, execution, analysis, dataset, and training settings.
 │   └── utils.py                   # Logging and plot style settings.
 ├── .gitignore       # Git ignore rules.
 ├── environment.yml  # Conda environment definition (Python 3.9 and dependencies).

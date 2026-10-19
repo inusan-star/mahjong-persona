@@ -1,3 +1,4 @@
+import os
 from pathlib import Path
 
 # ==================================================
@@ -35,6 +36,7 @@ BASE_SPLIT_GAMES_PATH = BASE_DATASET_DIR / "split_games.parquet"
 BASE_DATASET_METADATA_PATH = BASE_DATASET_DIR / "metadata.json"
 FINETUNE_SPLIT_GAMES_PATH = FINETUNE_DATASET_DIR / "split_games.parquet"
 FINETUNE_DATASET_METADATA_PATH = FINETUNE_DATASET_DIR / "metadata.json"
+SHARD_FILE_NAME = "{name}_{shard_index:03d}.npy"
 
 # Results Directories
 RESULTS_DIR = PROJECT_ROOT / "results"
@@ -156,3 +158,8 @@ ACTION_CATEGORY_RANGES = {
     "abortive_draw_nine_terminals": (178, 179),
     "pass": (179, 180),
 }
+
+# ==================================================
+# Training Settings.
+# ==================================================
+os.environ.setdefault("CUDA_DEVICE_ORDER", "PCI_BUS_ID")

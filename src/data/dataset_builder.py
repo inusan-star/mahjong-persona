@@ -31,7 +31,7 @@ def _is_unreplayable_game(json_path: Path) -> bool:
         if '"EVENT_TYPE_RIICHI"' not in line:
             continue
 
-        # Ignore riichi score changes between the discard and the next event.
+        # Ignore riichi score changes.
         events = json.loads(line).get("publicObservation", {}).get("events", [])
         events = [event for event in events if event.get("type") != "EVENT_TYPE_RIICHI_SCORE_CHANGE"]
         event_types = [event.get("type", "EVENT_TYPE_DISCARD") for event in events]
@@ -51,7 +51,7 @@ def _is_unreplayable_game(json_path: Path) -> bool:
 
 
 def _is_overridden_pass(observation: Observation, action_id: int, legal_action_mask: np.ndarray, events: list[dict]) -> bool:
-    """Check whether a pass decision is overridden by a higher-priority call of another player."""
+    """Check whether a pass is overridden by another player's call."""
     pass_action_id = config.ACTION_CATEGORY_RANGES["pass"][0]
     ron_action_id = config.ACTION_CATEGORY_RANGES["ron"][0]
 
@@ -72,7 +72,7 @@ def _is_overridden_pass(observation: Observation, action_id: int, legal_action_m
 
 
 def _iterate_strategic_decisions(json_path: Path, seat_index: Optional[int] = None) -> Iterator[tuple[Observation, int, np.ndarray, int, int]]:
-    """Iterate strategic decisions with multiple legal actions and their round and decision indices."""
+    """Iterate strategic decisions of a game."""
     for round_index, line in enumerate(json_path.read_text(encoding="utf-8").splitlines()):
         if not line.strip():
             continue
@@ -133,7 +133,7 @@ def _calculate_histograms_in_subprocess(json_paths: list[Path], conn: Any) -> No
 
 def _start_histogram_subprocess(json_paths: list[Path]) -> tuple[Any, Any]:
     """Start a subprocess to calculate histograms."""
-    # Temporarily allow the daemonic pool worker to spawn a subprocess.
+    # Allow the pool worker to spawn a subprocess.
     current_process = mp.current_process()
     is_daemon = current_process.daemon
     current_process.daemon = False
@@ -149,10 +149,10 @@ def _start_histogram_subprocess(json_paths: list[Path]) -> tuple[Any, Any]:
 
 
 def _calculate_chunk_histograms(json_paths: list[Path]) -> list[Optional[np.ndarray]]:
-    """Calculate seat-wise action histograms of a chunk of games with a timeout per game."""
+    """Calculate seat-wise action histograms of a chunk of games."""
     histograms: list[Optional[np.ndarray]] = []
 
-    # Restart the subprocess from the next game after a timeout or a crash.
+    # Restart the subprocess after a timeout or a crash.
     while len(histograms) < len(json_paths):
         process, parent_conn = _start_histogram_subprocess(json_paths[len(histograms) :])
 
@@ -361,10 +361,10 @@ def _save_shard(split_dir: Path, shard_index: int, batches: list[dict[str, np.nd
     # Shuffle decisions within the shard.
     permutation = rng.permutation(len(actions))
 
-    np.save(split_dir / f"state_{shard_index:03d}.npy", states[permutation])
-    np.save(split_dir / f"action_{shard_index:03d}.npy", actions[permutation])
-    np.save(split_dir / f"legal_action_{shard_index:03d}.npy", legal_actions[permutation])
-    np.save(split_dir / f"key_{shard_index:03d}.npy", keys[permutation])
+    np.save(split_dir / config.SHARD_FILE_NAME.format(name="state", shard_index=shard_index), states[permutation])
+    np.save(split_dir / config.SHARD_FILE_NAME.format(name="action", shard_index=shard_index), actions[permutation])
+    np.save(split_dir / config.SHARD_FILE_NAME.format(name="legal_action", shard_index=shard_index), legal_actions[permutation])
+    np.save(split_dir / config.SHARD_FILE_NAME.format(name="key", shard_index=shard_index), keys[permutation])
 
     return len(actions)
 
@@ -412,7 +412,7 @@ def _aggregate_action_categories(action_counts: np.ndarray) -> np.ndarray:
 
 
 def _calculate_distribution_deviations(action_counts: np.ndarray, reference_counts: np.ndarray) -> dict[str, float]:
-    """Calculate deviations of the action distribution from the reference distribution."""
+    """Calculate deviations from the reference distribution."""
     action_ratio = action_counts / max(int(action_counts.sum()), 1)
     reference_ratio = reference_counts / max(int(reference_counts.sum()), 1)
 
@@ -647,7 +647,7 @@ def run_finetune_dataset_building() -> None:
                     stats_row[f"{split_name}_game_count"] = int(np.sum(split_indices == split_index))
                     stats_row[f"{split_name}_sample_count"] = int(split_action_counts[split_name].sum())
 
-                # Record deviations of the sampled games from all games and of the evaluation splits from the train split.
+                # Record distribution deviations.
                 comparison_counts = [(sampled_action_counts, all_action_counts)] + [
                     (split_action_counts[split_name], split_action_counts[split_names[0]]) for split_name in split_names[1:]
                 ]
