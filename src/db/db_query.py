@@ -73,6 +73,7 @@ def fetch_cluster_ranks_scores(conn: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     query = """
         SELECT 
             c.cluster_id,
+            c.player_name,
             r.rank,
             r.final_score
         FROM clusters c
@@ -86,17 +87,26 @@ def fetch_cluster_matchups(conn: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     """Fetch the matchup between different clusters."""
     query = """
         SELECT 
-            c1.cluster_id AS target_cluster,
-            c2.cluster_id AS opponent_cluster,
-            AVG(r1.rank) AS avg_rank_vs_opponent,
-            AVG(r1.final_score) AS avg_score_vs_opponent,
-            COUNT(DISTINCT r1.game_id) AS matchup_games_count
-        FROM clusters c1
-        JOIN game_results r1 ON c1.player_name = r1.player_name
-        JOIN game_results r2 ON r1.game_id = r2.game_id AND r1.player_name != r2.player_name
-        JOIN clusters c2 ON r2.player_name = c2.player_name
-        GROUP BY c1.cluster_id, c2.cluster_id
-        ORDER BY c1.cluster_id, c2.cluster_id
+            target_cluster,
+            opponent_cluster,
+            AVG(rank) AS avg_rank_vs_opponent,
+            AVG(final_score) AS avg_score_vs_opponent,
+            COUNT(*) AS matchup_games_count
+        FROM (
+            SELECT DISTINCT
+                c1.cluster_id AS target_cluster,
+                c2.cluster_id AS opponent_cluster,
+                r1.game_id,
+                r1.player_name,
+                r1.rank,
+                r1.final_score
+            FROM clusters c1
+            JOIN game_results r1 ON c1.player_name = r1.player_name
+            JOIN game_results r2 ON r1.game_id = r2.game_id AND r1.player_name != r2.player_name
+            JOIN clusters c2 ON r2.player_name = c2.player_name
+        )
+        GROUP BY target_cluster, opponent_cluster
+        ORDER BY target_cluster, opponent_cluster
     """
 
     return conn.execute(query).fetchdf()

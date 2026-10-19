@@ -18,61 +18,41 @@ def evaluate_cluster_strength(conn: duckdb.DuckDBPyConnection) -> dict:
     # Fetch raw ranks and scores.
     df_ranks = query.fetch_cluster_ranks_scores(conn)
 
-    # Group metrics by cluster.
-    cluster_ids = sorted(df_ranks["cluster_id"].unique())
-    rank_groups = [df_ranks[df_ranks["cluster_id"] == cid]["rank"].values for cid in cluster_ids]
-    score_groups = [df_ranks[df_ranks["cluster_id"] == cid]["final_score"].values for cid in cluster_ids]
-    sample_sizes = {int(cid): len(group) for cid, group in zip(cluster_ids, rank_groups)}
+    # Average ranks and scores for each player.
+    df_players = df_ranks.groupby(["cluster_id", "player_name"]).agg(
+        game_count=("rank", "size"), rank=("rank", "mean"), final_score=("final_score", "mean")
+    )
+    cluster_ids = sorted(df_players.index.get_level_values("cluster_id").unique())
+    summary: dict = {}
 
-    # Perform One-Way ANOVA.
-    f_statistic_rank, p_value_rank = stats.f_oneway(*rank_groups)
-    f_statistic_score, p_value_score = stats.f_oneway(*score_groups)
+    for metric in ["rank", "final_score"]:
+        groups = [df_players.loc[cid] for cid in cluster_ids]
 
-    # Calculate Eta-squared and Standard Deviations for rank.
-    all_ranks = df_ranks["rank"].to_numpy()
-    grand_mean_rank = np.mean(all_ranks)
-    ss_total_rank = np.sum((all_ranks - grand_mean_rank) ** 2)
+        # Perform One-Way ANOVA over players.
+        f_statistic, p_value = stats.f_oneway(*[group[metric].to_numpy() for group in groups])
 
-    ss_between_rank = 0.0
-    rank_stds = {}
+        # Calculate Eta-squared over players.
+        grand_mean = df_players[metric].mean()
+        ss_between = sum(len(group) * (group[metric].mean() - grand_mean) ** 2 for group in groups)
+        ss_total = ((df_players[metric] - grand_mean) ** 2).sum()
 
-    for cid, group in zip(cluster_ids, rank_groups):
-        group_mean = np.mean(group)
-        ss_between_rank += len(group) * ((group_mean - grand_mean_rank) ** 2)
-        rank_stds[int(cid)] = float(np.std(group, ddof=1)) if len(group) > 1 else 0.0
+        # Calculate 95% confidence intervals of game-weighted means clustered by player.
+        confidence_intervals = {}
 
-    eta_squared_rank = float(ss_between_rank / ss_total_rank) if ss_total_rank > 0 else 0.0
+        for cid, group in zip(cluster_ids, groups):
+            weighted_mean = np.average(group[metric], weights=group["game_count"])
+            residual_sum = ((group["game_count"] * (group[metric] - weighted_mean)) ** 2).sum()
+            standard_error = np.sqrt(len(group) / (len(group) - 1) * residual_sum) / group["game_count"].sum()
+            confidence_intervals[int(cid)] = float(stats.norm.ppf(0.975) * standard_error)
 
-    # Calculate Eta-squared and Standard Deviations for final score.
-    all_scores = df_ranks["final_score"].to_numpy()
-    grand_mean_score = np.mean(all_scores)
-    ss_total_score = np.sum((all_scores - grand_mean_score) ** 2)
+        summary[metric] = {
+            "f_statistic": float(f_statistic),
+            "p_value": float(p_value),
+            "eta_squared": float(ss_between / ss_total),
+            "confidence_intervals": confidence_intervals,
+        }
 
-    ss_between_score = 0.0
-    score_stds = {}
-
-    for cid, group in zip(cluster_ids, score_groups):
-        group_mean = np.mean(group)
-        ss_between_score += len(group) * ((group_mean - grand_mean_score) ** 2)
-        score_stds[int(cid)] = float(np.std(group, ddof=1)) if len(group) > 1 else 0.0
-
-    eta_squared_score = float(ss_between_score / ss_total_score) if ss_total_score > 0 else 0.0
-
-    summary = {
-        "rank": {
-            "f_statistic": float(f_statistic_rank),
-            "p_value": float(p_value_rank),
-            "eta_squared": eta_squared_rank,
-            "standard_deviations": rank_stds,
-        },
-        "final_score": {
-            "f_statistic": float(f_statistic_score),
-            "p_value": float(p_value_score),
-            "eta_squared": eta_squared_score,
-            "standard_deviations": score_stds,
-        },
-        "sample_sizes": sample_sizes,
-    }
+    summary["sample_sizes"] = {int(cid): len(df_players.loc[cid]) for cid in cluster_ids}
 
     return summary
 

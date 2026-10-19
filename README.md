@@ -58,7 +58,7 @@ mahjong-persona/
 │   │   │   ├── target_personas_plot.png                              # Scatter plot of the selected pure, hybrid, and random personas.
 │   │   │   └── volume_filtering_stats_plot.png                       # Line plot of player counts over round thresholds.
 │   │   ├── summaries/
-│   │   │   ├── cluster_strength_significance_summary.json            # [strength_evaluator.py] ANOVA results, effect size, and standard deviations of cluster strength.
+│   │   │   ├── cluster_strength_significance_summary.json            # [strength_evaluator.py] Player-level ANOVA results, effect sizes, and 95% confidence intervals of cluster strength.
 │   │   │   ├── clustering_features_summary.json                      # [style_clusterer.py] GMM selection results and criterion scores.
 │   │   │   ├── external_player_mapping_summary.json                  # [player_mapper.py] Input overview and style stability statistics of external players.
 │   │   │   ├── pca_features_summary.json                             # [pca_reducer.py] PCA settings and explained variance.
