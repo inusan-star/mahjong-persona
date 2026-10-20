@@ -20,6 +20,10 @@ mahjong-persona/
 │   │   ├── pca_model.pkl                               # [pca_reducer.py] Fitted PCA model.
 │   │   ├── process_metrics.parquet                     # [metrics_calculator.py] Process metrics of valid players.
 │   │   └── scaler.pkl                                  # [pca_reducer.py] Fitted StandardScaler.
+│   ├── checkpoints/                                    # [model_trainer.py]
+│   │   ├── base.pt                                     # Base model weights with the lowest valid loss.
+│   │   ├── finetune_full/persona_{000..099}.pt         # Fully fine-tuned weights of each persona.
+│   │   └── finetune_lora/persona_{000..099}.pt         # LoRA weights of each persona.
 │   ├── dataset/
 │   │   ├── base/                                       # [dataset_builder.py --target base]
 │   │   │   ├── {train,valid,test}/                     # Shuffled shards of each split.
@@ -78,19 +82,30 @@ mahjong-persona/
 │   │       ├── process_metrics_description.csv                       # [metrics_calculator.py] Descriptive statistics of process metrics.
 │   │       ├── target_personas.csv                                   # [persona_selector.py] Features and categories of the selected personas.
 │   │       └── volume_filtering_stats.csv                            # [metrics_calculator.py] Player counts over round thresholds.
-│   └── data/
-│       ├── figures/                                                  # [dataset_visualizer.py]
-│       │   ├── base_dataset_category_distribution_plot.png           # Grouped bar chart of action category ratios of the population and each split.
-│       │   ├── finetune_dataset_category_distribution_plot.png       # Box plot of persona action category ratios relative to the base population.
-│       │   └── finetune_dataset_stats_plot.png                       # Histogram of train sample counts and box plot of distribution deviations.
-│       ├── summaries/                                                # [dataset_builder.py]
-│       │   ├── base_dataset_summary.json                             # Game exclusion, split sizes, and distribution deviations.
-│       │   └── finetune_dataset_summary.json                         # Sample counts and distribution deviations over personas.
-│       └── tables/                                                   # [dataset_builder.py]
-│           ├── base_dataset_action_distribution.csv                  # Action counts and ratios of the population and each split.
-│           ├── base_dataset_category_distribution.csv                # Action category counts and ratios of the population and each split.
-│           ├── finetune_dataset_category_distribution.csv            # Action category counts and ratios of each persona and split.
-│           └── finetune_dataset_stats.csv                            # Split sizes and distribution deviations of each persona.
+│   ├── data/
+│   │   ├── figures/                                                  # [dataset_visualizer.py]
+│   │   │   ├── base_dataset_category_distribution_plot.png           # Grouped bar chart of action category ratios of the population and each split.
+│   │   │   ├── finetune_dataset_category_distribution_plot.png       # Box plot of persona action category ratios relative to the base population.
+│   │   │   └── finetune_dataset_stats_plot.png                       # Histogram of train sample counts and box plot of distribution deviations.
+│   │   ├── summaries/                                                # [dataset_builder.py]
+│   │   │   ├── base_dataset_summary.json                             # Game exclusion, split sizes, and distribution deviations.
+│   │   │   └── finetune_dataset_summary.json                         # Sample counts and distribution deviations over personas.
+│   │   └── tables/                                                   # [dataset_builder.py]
+│   │       ├── base_dataset_action_distribution.csv                  # Action counts and ratios of the population and each split.
+│   │       ├── base_dataset_category_distribution.csv                # Action category counts and ratios of the population and each split.
+│   │       ├── finetune_dataset_category_distribution.csv            # Action category counts and ratios of each persona and split.
+│   │       └── finetune_dataset_stats.csv                            # Split sizes and distribution deviations of each persona.
+│   └── model/                                                        # [model_trainer.py]
+│       ├── summaries/
+│       │   ├── base_training_summary.json                            # Settings, epochs, and valid and test metrics of the base model.
+│       │   └── finetune_{full,lora}_training_summary.json            # Settings and mean test metrics over personas.
+│       └── tables/
+│           ├── base_training_action_accuracy.csv                     # Test accuracy of each action.
+│           ├── base_training_category_accuracy.csv                   # Test accuracy of each action category.
+│           ├── base_training_history.csv                             # Train and valid metrics of each epoch.
+│           ├── finetune_{full,lora}_training_category_accuracy.csv   # Base and fine-tuned test accuracy of each persona and action category.
+│           ├── finetune_{full,lora}_training_history.csv             # Train and valid metrics of each persona and epoch.
+│           └── finetune_{full,lora}_training_stats.csv               # Best epoch and base and fine-tuned metrics of each persona.
 ├── src/
 │   ├── analysis/
 │   │   ├── metrics_calculator.py  # Calculate process metrics.
@@ -111,8 +126,10 @@ mahjong-persona/
 │   │   ├── db_initializer.py      # Initialize the DuckDB schema.
 │   │   └── db_query.py            # SQL queries shared by scripts.
 │   ├── model/
-│   │   └── dataset_loader.py      # Load dataset shards onto the GPU.
-│   ├── config.py                  # Path, execution, analysis, dataset, and training settings.
+│   │   ├── dataset_loader.py      # Load dataset shards onto the GPU.
+│   │   ├── model_trainer.py       # Train the base model and fine-tune each persona.
+│   │   └── policy_network.py      # Define and load the Transformer policy network with LoRA.
+│   ├── config.py                  # Path, execution, analysis, dataset, model, and training settings.
 │   └── utils.py                   # Logging and plot style settings.
 ├── .gitignore       # Git ignore rules.
 ├── environment.yml  # Conda environment definition (Python 3.9 and dependencies).
@@ -279,4 +296,23 @@ Generate visualization plots for the base and fine-tuning datasets.
 
 ```bash
 python src/data/dataset_visualizer.py
+```
+
+## Model Training
+
+### 1. Train Base Model
+
+Train the base model on the base dataset with early stopping on the valid loss.
+
+```bash
+python src/model/model_trainer.py --target base --device cuda:0
+```
+
+### 2. Fine-tune Persona Models
+
+Fine-tune the base model for each target persona with full fine-tuning or LoRA.
+
+```bash
+python src/model/model_trainer.py --target finetune --method full --device cuda:0
+python src/model/model_trainer.py --target finetune --method lora --device cuda:0
 ```

@@ -20,6 +20,7 @@ RAW_DIR = DATA_DIR / "raw"
 DATASET_DIR = DATA_DIR / "dataset"
 BASE_DATASET_DIR = DATASET_DIR / "base"
 FINETUNE_DATASET_DIR = DATASET_DIR / "finetune"
+CHECKPOINTS_DIR = DATA_DIR / "checkpoints"
 
 # Data Files
 MJLOG_LIST_PATH = META_DIR / "mjlog_list_{year}.txt"
@@ -37,6 +38,8 @@ BASE_DATASET_METADATA_PATH = BASE_DATASET_DIR / "metadata.json"
 FINETUNE_SPLIT_GAMES_PATH = FINETUNE_DATASET_DIR / "split_games.parquet"
 FINETUNE_DATASET_METADATA_PATH = FINETUNE_DATASET_DIR / "metadata.json"
 SHARD_FILE_NAME = "{name}_{shard_index:03d}.npy"
+BASE_CHECKPOINT_PATH = CHECKPOINTS_DIR / "base.pt"
+FINETUNE_CHECKPOINT_PATH = CHECKPOINTS_DIR / "finetune_{method}" / "{persona_id}.pt"
 
 # Results Directories
 RESULTS_DIR = PROJECT_ROOT / "results"
@@ -48,6 +51,9 @@ RESULTS_DATA_DIR = RESULTS_DIR / "data"
 RESULTS_DATA_SUMMARIES_DIR = RESULTS_DATA_DIR / "summaries"
 RESULTS_DATA_TABLES_DIR = RESULTS_DATA_DIR / "tables"
 RESULTS_DATA_FIGURES_DIR = RESULTS_DATA_DIR / "figures"
+RESULTS_MODEL_DIR = RESULTS_DIR / "model"
+RESULTS_MODEL_SUMMARIES_DIR = RESULTS_MODEL_DIR / "summaries"
+RESULTS_MODEL_TABLES_DIR = RESULTS_MODEL_DIR / "tables"
 
 # Analysis Summaries
 PROCESS_METRICS_SUMMARY_PATH = RESULTS_ANALYSIS_SUMMARIES_DIR / "process_metrics_summary.json"
@@ -100,6 +106,18 @@ FINETUNE_DATASET_CATEGORY_DISTRIBUTION_PATH = RESULTS_DATA_TABLES_DIR / "finetun
 BASE_DATASET_CATEGORY_DISTRIBUTION_PLOT_PATH = RESULTS_DATA_FIGURES_DIR / "base_dataset_category_distribution_plot.png"
 FINETUNE_DATASET_CATEGORY_DISTRIBUTION_PLOT_PATH = RESULTS_DATA_FIGURES_DIR / "finetune_dataset_category_distribution_plot.png"
 FINETUNE_DATASET_STATS_PLOT_PATH = RESULTS_DATA_FIGURES_DIR / "finetune_dataset_stats_plot.png"
+
+# Model Summaries
+BASE_TRAINING_SUMMARY_PATH = RESULTS_MODEL_SUMMARIES_DIR / "base_training_summary.json"
+FINETUNE_TRAINING_SUMMARY_PATH = RESULTS_MODEL_SUMMARIES_DIR / "finetune_{method}_training_summary.json"
+
+# Model Tables
+BASE_TRAINING_HISTORY_PATH = RESULTS_MODEL_TABLES_DIR / "base_training_history.csv"
+BASE_TRAINING_ACTION_ACCURACY_PATH = RESULTS_MODEL_TABLES_DIR / "base_training_action_accuracy.csv"
+BASE_TRAINING_CATEGORY_ACCURACY_PATH = RESULTS_MODEL_TABLES_DIR / "base_training_category_accuracy.csv"
+FINETUNE_TRAINING_HISTORY_PATH = RESULTS_MODEL_TABLES_DIR / "finetune_{method}_training_history.csv"
+FINETUNE_TRAINING_STATS_PATH = RESULTS_MODEL_TABLES_DIR / "finetune_{method}_training_stats.csv"
+FINETUNE_TRAINING_CATEGORY_ACCURACY_PATH = RESULTS_MODEL_TABLES_DIR / "finetune_{method}_training_category_accuracy.csv"
 
 # ==================================================
 # Execution Settings.
@@ -166,6 +184,23 @@ ACTION_CATEGORY_RANGES = {
 }
 
 # ==================================================
-# Training Settings.
+# Model Settings.
 # ==================================================
 os.environ.setdefault("CUDA_DEVICE_ORDER", "PCI_BUS_ID")
+MODEL_DIM = 512
+NUM_HEADS = 8
+NUM_LAYERS = 6
+FFN_DIM = 2048
+DROPOUT = 0.1
+LORA_RANK = 8
+LORA_ALPHA = 16
+BATCH_SIZE = 512
+BASE_LEARNING_RATE = 3e-4
+FINETUNE_LEARNING_RATES = {
+    "full": BASE_LEARNING_RATE / 10,
+    "lora": BASE_LEARNING_RATE,
+}
+WEIGHT_DECAY = 0.01
+GRADIENT_CLIP_NORM = 1.0
+MAX_EPOCHS = 100
+EARLY_STOPPING_PATIENCE = 5
