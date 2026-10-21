@@ -86,7 +86,7 @@ class PolicyNetwork(nn.Module):
         return logits.masked_fill(~legal_actions, float("-inf"))
 
     def add_lora(self) -> None:
-        """Freeze the network and add LoRA to the linear layers of the Transformer blocks."""
+        """Freeze the network and add LoRA to the Transformer blocks."""
         self.requires_grad_(False)
 
         for block in self.blocks:

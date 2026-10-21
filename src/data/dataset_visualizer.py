@@ -14,7 +14,7 @@ def _aggregate_tile_actions(action_values: np.ndarray) -> np.ndarray:
     tile_values = np.zeros((len(config.TILE_ACTION_RANGES), len(config.TILE_TYPE_NAMES)))
     is_valid = np.zeros(tile_values.shape, dtype=bool)
 
-    # Merge red fives into their tile types and index chi by the lowest tile.
+    # Merge red fives into their tile types.
     for row, type_ranges in enumerate(config.TILE_ACTION_RANGES.values()):
         for start, end, tile_types in type_ranges:
             tile_values[row, tile_types] += action_values[start:end]

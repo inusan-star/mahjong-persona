@@ -429,7 +429,7 @@ def _calculate_distribution_deviations(action_counts: np.ndarray, reference_coun
 
 
 def _create_distribution_table(reference_name: str, reference_counts: np.ndarray, split_counts: dict[str, np.ndarray]) -> pd.DataFrame:
-    """Create a table of counts and ratios for the reference and each split."""
+    """Create a table of counts and ratios of each split."""
     df_distribution = pd.DataFrame(
         {
             f"{reference_name}_count": reference_counts,

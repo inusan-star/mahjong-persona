@@ -18,7 +18,7 @@ def _aggregate_tile_actions(action_values: np.ndarray) -> np.ndarray:
     tile_values = np.zeros((len(config.TILE_ACTION_RANGES), len(config.TILE_TYPE_NAMES)))
     is_valid = np.zeros(tile_values.shape, dtype=bool)
 
-    # Merge red fives into their tile types and index chi by the lowest tile.
+    # Merge red fives into their tile types.
     for row, type_ranges in enumerate(config.TILE_ACTION_RANGES.values()):
         for start, end, tile_types in type_ranges:
             tile_values[row, tile_types] += action_values[start:end]
@@ -28,7 +28,7 @@ def _aggregate_tile_actions(action_values: np.ndarray) -> np.ndarray:
 
 
 def _calculate_pooled_accuracy(df: pd.DataFrame, accuracy_col: str) -> pd.Series:
-    """Calculate the test accuracy of each action category over all personas."""
+    """Calculate the test accuracy of each action category."""
     correct_counts = (df[accuracy_col] * df["test_count"]).groupby(df["action_category"]).sum()
 
     return correct_counts / df.groupby("action_category")["test_count"].sum()

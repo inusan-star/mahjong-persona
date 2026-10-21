@@ -134,7 +134,7 @@ def _train_model(
         )
         logging.info("%s, epoch %d: valid loss %.4f, valid accuracy %.4f.", description, epoch, valid_metrics["loss"], valid_metrics["accuracy"])
 
-        # Save the best model and stop early when the valid loss stops improving.
+        # Save the best model and check early stopping.
         if valid_metrics["loss"] < best_loss:
             best_loss = valid_metrics["loss"]
             stale_epoch_count = 0
@@ -308,7 +308,7 @@ def run_finetune_training(method: str, device: torch.device) -> None:
         test_metrics = _evaluate(model, loaders["test"])
         logging.info("Fine-tuned %s with test accuracy %.4f to %.4f.", persona_id, base_test_metrics["accuracy"], test_metrics["accuracy"])
 
-        # Record statistics, training history, and category accuracy of the persona.
+        # Record results of the persona.
         player_name = metadata["personas"][persona_id]["player_name"]
         stats_rows.append(
             {
