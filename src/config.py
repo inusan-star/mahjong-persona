@@ -40,6 +40,7 @@ FINETUNE_DATASET_METADATA_PATH = FINETUNE_DATASET_DIR / "metadata.json"
 SHARD_FILE_NAME = "{name}_{shard_index:03d}.npy"
 BASE_CHECKPOINT_PATH = CHECKPOINTS_DIR / "base.pt"
 FINETUNE_CHECKPOINT_PATH = CHECKPOINTS_DIR / "finetune_{method}" / "{persona_id}.pt"
+IMITATION_GAME_LOSSES_PATH = ARTIFACTS_DIR / "imitation_game_losses.parquet"
 
 # Results Directories
 RESULTS_DIR = PROJECT_ROOT / "results"
@@ -55,6 +56,10 @@ RESULTS_MODEL_DIR = RESULTS_DIR / "model"
 RESULTS_MODEL_SUMMARIES_DIR = RESULTS_MODEL_DIR / "summaries"
 RESULTS_MODEL_TABLES_DIR = RESULTS_MODEL_DIR / "tables"
 RESULTS_MODEL_FIGURES_DIR = RESULTS_MODEL_DIR / "figures"
+RESULTS_EVALUATION_DIR = RESULTS_DIR / "evaluation"
+RESULTS_IMITATION_DIR = RESULTS_EVALUATION_DIR / "imitation"
+RESULTS_IMITATION_SUMMARIES_DIR = RESULTS_IMITATION_DIR / "summaries"
+RESULTS_IMITATION_TABLES_DIR = RESULTS_IMITATION_DIR / "tables"
 
 # Analysis Summaries
 PROCESS_METRICS_SUMMARY_PATH = RESULTS_ANALYSIS_SUMMARIES_DIR / "process_metrics_summary.json"
@@ -134,6 +139,16 @@ FINETUNE_TRAINING_ACCURACY_HISTORY_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "fine
 FINETUNE_TRAINING_ACCURACY_SCATTER_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "finetune_training_accuracy_scatter_plot.png"
 FINETUNE_TRAINING_BEST_EPOCH_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "finetune_training_best_epoch_plot.png"
 FINETUNE_TRAINING_CATEGORY_ACCURACY_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "finetune_training_category_accuracy_plot.png"
+
+# Imitation Summaries
+IMITATION_SUMMARY_PATH = RESULTS_IMITATION_SUMMARIES_DIR / "imitation_summary.json"
+
+# Imitation Tables
+IMITATION_PERSONA_STATS_PATH = RESULTS_IMITATION_TABLES_DIR / "imitation_persona_stats.csv"
+IMITATION_CATEGORY_ACCURACY_PATH = RESULTS_IMITATION_TABLES_DIR / "imitation_category_accuracy.csv"
+IMITATION_CROSS_PERSONA_PERPLEXITY_PATH = RESULTS_IMITATION_TABLES_DIR / "imitation_cross_persona_perplexity.csv"
+IMITATION_MODEL_COMPARISON_PATH = RESULTS_IMITATION_TABLES_DIR / "imitation_model_comparison.csv"
+IMITATION_STYLOMETRY_ACCURACY_PATH = RESULTS_IMITATION_TABLES_DIR / "imitation_stylometry_accuracy.csv"
 
 # ==================================================
 # Execution Settings.
@@ -235,3 +250,10 @@ WEIGHT_DECAY = 0.01
 GRADIENT_CLIP_NORM = 1.0
 MAX_EPOCHS = 100
 EARLY_STOPPING_PATIENCE = 5
+
+# ==================================================
+# Evaluation Settings.
+# ==================================================
+EVALUATION_BATCH_SIZE = 4096
+STYLOMETRY_GAME_COUNTS = [1, 2, 5, 10, 20, 50, 100]
+BOOTSTRAP_RESAMPLES = 10000

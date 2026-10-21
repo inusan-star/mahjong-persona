@@ -16,6 +16,7 @@ mahjong-persona/
 │   │   ├── clustering_features.parquet                 # [style_clusterer.py] PCA features with hard cluster IDs and soft responsibilities.
 │   │   ├── game_action_histograms.npz                  # [dataset_builder.py] Seat-wise action histograms and validity flags of all games.
 │   │   ├── gmm_model.pkl                               # [style_clusterer.py] Fitted GMM.
+│   │   ├── imitation_game_losses.parquet               # [imitation_evaluator.py] Test loss sums of each model, persona, and game.
 │   │   ├── pca_features.parquet                        # [pca_reducer.py] Principal component scores of valid players.
 │   │   ├── pca_model.pkl                               # [pca_reducer.py] Fitted PCA model.
 │   │   ├── process_metrics.parquet                     # [metrics_calculator.py] Process metrics of valid players.
@@ -99,6 +100,16 @@ mahjong-persona/
 │   │       ├── base_dataset_category_distribution.csv                # Action category counts and ratios of the population and each split.
 │   │       ├── finetune_dataset_category_distribution.csv            # Action category counts and ratios of each persona and split.
 │   │       └── finetune_dataset_stats.csv                            # Split sizes and distribution deviations of each persona.
+│   ├── evaluation/
+│   │   └── imitation/
+│   │       ├── summaries/                                            # [imitation_evaluator.py]
+│   │       │   └── imitation_summary.json                            # Tests of the fine-tuned models against the base and other models.
+│   │       └── tables/                                               # [imitation_evaluator.py]
+│   │           ├── imitation_category_accuracy.csv                   # Test accuracy and p-values of each action category.
+│   │           ├── imitation_cross_persona_perplexity.csv            # Test perplexity of each model and persona.
+│   │           ├── imitation_model_comparison.csv                    # Test perplexity of the base, other, and own models of each persona.
+│   │           ├── imitation_persona_stats.csv                       # Test accuracy and perplexity of each persona.
+│   │           └── imitation_stylometry_accuracy.csv                 # Stylometry accuracy of each method and game count.
 │   └── model/
 │       ├── figures/                                                  # [model_visualizer.py]
 │       │   ├── base_training_accuracy_history_plot.png               # Line plot of train and valid accuracy over epochs.
@@ -139,6 +150,8 @@ mahjong-persona/
 │   │   ├── data_ingestor.py       # Ingest JSON logs into DuckDB.
 │   │   ├── db_initializer.py      # Initialize the DuckDB schema.
 │   │   └── db_query.py            # SQL queries shared by scripts.
+│   ├── evaluation/
+│   │   └── imitation_evaluator.py # Evaluate the action imitation.
 │   ├── model/
 │   │   ├── dataset_loader.py      # Load dataset shards onto the GPU.
 │   │   ├── model_trainer.py       # Train the base model and fine-tune each persona.
@@ -339,4 +352,14 @@ Generate visualization plots for the base model and the fine-tuned models.
 ```bash
 python src/model/model_visualizer.py --target base
 python src/model/model_visualizer.py --target finetune
+```
+
+## Evaluation
+
+### 1. Evaluate Action Imitation
+
+Evaluate the base and fine-tuned models on the test splits of all personas.
+
+```bash
+python src/evaluation/imitation_evaluator.py --device cuda:0
 ```
