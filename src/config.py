@@ -21,6 +21,7 @@ DATASET_DIR = DATA_DIR / "dataset"
 BASE_DATASET_DIR = DATASET_DIR / "base"
 FINETUNE_DATASET_DIR = DATASET_DIR / "finetune"
 CHECKPOINTS_DIR = DATA_DIR / "checkpoints"
+MATCHES_DIR = DATA_DIR / "matches"
 
 # Data Files
 MJLOG_LIST_PATH = META_DIR / "mjlog_list_{year}.txt"
@@ -41,6 +42,8 @@ SHARD_FILE_NAME = "{name}_{shard_index:03d}.npy"
 BASE_CHECKPOINT_PATH = CHECKPOINTS_DIR / "base.pt"
 FINETUNE_CHECKPOINT_PATH = CHECKPOINTS_DIR / "finetune_{method}" / "{persona_id}.pt"
 IMITATION_GAME_LOSSES_PATH = ARTIFACTS_DIR / "imitation_game_losses.parquet"
+MATCH_SCHEDULE_PATH = MATCHES_DIR / "{target}" / "schedule.parquet"
+MATCH_CHUNK_PATH = MATCHES_DIR / "{target}" / "{method}" / "{chunk_name}.jsonl.gz"
 
 # Results Directories
 RESULTS_DIR = PROJECT_ROOT / "results"
@@ -56,6 +59,8 @@ RESULTS_MODEL_DIR = RESULTS_DIR / "model"
 RESULTS_MODEL_SUMMARIES_DIR = RESULTS_MODEL_DIR / "summaries"
 RESULTS_MODEL_TABLES_DIR = RESULTS_MODEL_DIR / "tables"
 RESULTS_MODEL_FIGURES_DIR = RESULTS_MODEL_DIR / "figures"
+RESULTS_MATCH_DIR = RESULTS_DIR / "match"
+RESULTS_MATCH_SUMMARIES_DIR = RESULTS_MATCH_DIR / "summaries"
 RESULTS_EVALUATION_DIR = RESULTS_DIR / "evaluation"
 RESULTS_IMITATION_DIR = RESULTS_EVALUATION_DIR / "imitation"
 RESULTS_IMITATION_SUMMARIES_DIR = RESULTS_IMITATION_DIR / "summaries"
@@ -139,6 +144,9 @@ FINETUNE_TRAINING_ACCURACY_HISTORY_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "fine
 FINETUNE_TRAINING_ACCURACY_SCATTER_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "finetune_training_accuracy_scatter_plot.png"
 FINETUNE_TRAINING_BEST_EPOCH_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "finetune_training_best_epoch_plot.png"
 FINETUNE_TRAINING_CATEGORY_ACCURACY_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "finetune_training_category_accuracy_plot.png"
+
+# Match Summaries
+MATCH_SUMMARY_PATH = RESULTS_MATCH_SUMMARIES_DIR / "{target}_match_summary.json"
 
 # Imitation Summaries
 IMITATION_SUMMARY_PATH = RESULTS_IMITATION_SUMMARIES_DIR / "imitation_summary.json"
@@ -232,7 +240,7 @@ os.environ.setdefault("CUDA_DEVICE_ORDER", "PCI_BUS_ID")
 MODEL_DIM = 512
 NUM_HEADS = 8
 NUM_LAYERS = 6
-FFN_DIM = 2048
+FFN_DIM = 2_048
 DROPOUT = 0.1
 LORA_RANK = 8
 LORA_ALPHA = 16
@@ -252,8 +260,15 @@ MAX_EPOCHS = 100
 EARLY_STOPPING_PATIENCE = 5
 
 # ==================================================
+# Match Settings.
+# ==================================================
+MATCH_PLAYER_IDS = [f"player_{seat_index}" for seat_index in range(4)]
+MATCH_GAMES_PER_AGENT = 10_000
+MATCH_NUM_WORKERS = 24
+
+# ==================================================
 # Evaluation Settings.
 # ==================================================
-EVALUATION_BATCH_SIZE = 4096
+EVALUATION_BATCH_SIZE = 4_096
 STYLOMETRY_GAME_COUNTS = [1, 2, 5, 10, 20, 50, 100]
-BOOTSTRAP_RESAMPLES = 10000
+BOOTSTRAP_RESAMPLES = 10_000

@@ -41,6 +41,13 @@ mahjong-persona/
 │   ├── db/
 │   │   └── mahjong.duckdb                              # [db_initializer.py, data_ingestor.py] DuckDB database of games, game_results, and round_player_stats.
 │   ├── json_logs/{YYYY}/                               # [mjlog_converter.py] JSON logs converted from .mjlog files.
+│   ├── matches/
+│   │   ├── base_opponent/                              # [match_runner.py --target base_opponent]
+│   │   │   ├── {base,full,lora}/*.jsonl.gz             # Round states of each game, stored as gzip chunks.
+│   │   │   └── schedule.parquet                        # Agents, seeds, and measured seats of each game.
+│   │   └── league/                                     # [match_runner.py --target league]
+│   │       ├── {full,lora}/*.jsonl.gz                  # Round states of each game, stored as gzip chunks.
+│   │       └── schedule.parquet                        # Agents and seeds of each game.
 │   ├── meta/
 │   │   └── mjlog_list_{YYYY}.txt                       # Yearly ID lists of the .mjlog files used.
 │   ├── mjlogs/{YYYY}/                                  # Tenhou .mjlog files by year (placed manually).
@@ -100,6 +107,9 @@ mahjong-persona/
 │   │       ├── base_dataset_category_distribution.csv                # Action category counts and ratios of the population and each split.
 │   │       ├── finetune_dataset_category_distribution.csv            # Action category counts and ratios of each persona and split.
 │   │       └── finetune_dataset_stats.csv                            # Split sizes and distribution deviations of each persona.
+│   ├── match/
+│   │   └── summaries/                                                # [match_runner.py]
+│   │       └── {base_opponent,league}_match_summary.json             # Game and agent counts of each match.
 │   ├── evaluation/
 │   │   └── imitation/
 │   │       ├── summaries/                                            # [imitation_evaluator.py]
@@ -152,6 +162,8 @@ mahjong-persona/
 │   │   └── db_query.py            # SQL queries shared by scripts.
 │   ├── evaluation/
 │   │   └── imitation_evaluator.py # Evaluate the action imitation.
+│   ├── match/
+│   │   └── match_runner.py        # Run matches between the base and fine-tuned models.
 │   ├── model/
 │   │   ├── dataset_loader.py      # Load dataset shards onto the GPU.
 │   │   ├── model_trainer.py       # Train the base model and fine-tune each persona.
@@ -352,6 +364,17 @@ Generate visualization plots for the base model and the fine-tuned models.
 ```bash
 python src/model/model_visualizer.py --target base
 python src/model/model_visualizer.py --target finetune
+```
+
+## Match
+
+### 1. Run Matches
+
+Run the base opponent match (each agent with three base agents) and the league match (random tables of agents of each method).
+
+```bash
+python src/match/match_runner.py --target base_opponent --device cuda:0
+python src/match/match_runner.py --target league --device cuda:0
 ```
 
 ## Evaluation
