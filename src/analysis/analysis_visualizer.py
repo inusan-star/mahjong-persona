@@ -1,5 +1,6 @@
 import json
 import logging
+from pathlib import Path
 import pickle
 from typing import cast
 
@@ -152,7 +153,7 @@ def plot_pca_factor_loadings() -> None:
     # Plot horizontal bar.
     df_t.plot(kind="barh", ax=ax, edgecolor="white")
 
-    # Plot threshold line.
+    # Plot zero line.
     ax.axvline(x=0, color="black", linewidth=1.5, linestyle="--", alpha=0.6)
 
     # Configure axes.
@@ -328,115 +329,108 @@ def plot_gmm_cluster_original_metrics() -> None:
     )
 
 
-def plot_cluster_strength_stats() -> None:
-    """Plot the cluster strength statistics."""
-    logging.info("Plotting cluster strength stats...")
+def _plot_cluster_strength(column: str, metric: str, theoretical_average: float, title: str, value_format: str, plot_path: Path) -> None:
+    """Plot the cluster strength of a metric."""
+    logging.info("Plotting cluster strength %s...", metric)
 
     # Load statistics.
     df = pd.read_csv(config.CLUSTER_STRENGTH_STATS_PATH)
     with open(config.CLUSTER_STRENGTH_SIGNIFICANCE_SUMMARY_PATH, "r", encoding="utf-8") as f:
         summary = json.load(f)
 
-    # Initialize figure with subplots.
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4.5))
+    # Initialize figure.
+    fig, ax = plt.subplots(figsize=(8, 5))
     cmap = plt.get_cmap("tab10")
     labels = [f"Cluster {int(cid)}" for cid in df["cluster_id"]]
 
-    for ax, column, metric, theoretical_average, title, value_format in [
-        (axes[0], "avg_rank", "rank", 2.50, "Average Rank", "{:.4f}"),
-        (axes[1], "avg_score", "final_score", 25000, "Average Final Score", "{:.0f}"),
-    ]:
-        # Plot means with 95% confidence intervals clustered by player.
-        errors = [summary[metric]["confidence_intervals"][str(int(cid))] for cid in df["cluster_id"]]
+    # Plot means with 95% confidence intervals clustered by player.
+    errors = [summary[metric]["confidence_intervals"][str(int(cid))] for cid in df["cluster_id"]]
 
-        for i, (label, value, error) in enumerate(zip(labels, df[column], errors)):
-            ax.errorbar(label, value, yerr=error, fmt="o", color=cmap(i), markersize=10, capsize=8, elinewidth=2.5)
-            ax.annotate(value_format.format(value), xy=(i, value + error), xytext=(0, 5), textcoords="offset points", ha="center", va="bottom")
+    for i, (label, value, error) in enumerate(zip(labels, df[column], errors)):
+        ax.errorbar(label, value, yerr=error, fmt="o", color=cmap(i), markersize=10, capsize=8, elinewidth=2.5)
+        ax.annotate(value_format.format(value), xy=(i, value + error), xytext=(0, 5), textcoords="offset points", ha="center", va="bottom")
 
-        ax.axhline(y=theoretical_average, color="red", linestyle="--", linewidth=2, label="Theoretical Average")
-        ax.margins(x=0.15, y=0.2)
-        ax.set_title(title)
-        ax.set_ylabel(title)
-        ax.legend()
+    # Plot theoretical average line.
+    ax.axhline(y=theoretical_average, color="red", linestyle="--", linewidth=2, label="Theoretical Average")
 
-    # Configure layout.
-    fig.suptitle("Cluster Strength with 95% Confidence Intervals Clustered by Player")
-    fig.tight_layout()
+    # Configure axes.
+    ax.margins(x=0.15, y=0.2)
+    ax.set_title(f"Cluster {title} with 95% Confidence Intervals")
+    ax.set_ylabel(title)
+    ax.legend()
 
     # Save plot.
-    fig.savefig(config.CLUSTER_STRENGTH_STATS_PLOT_PATH)
-    logging.info("Successfully saved cluster strength stats plot to %s", config.CLUSTER_STRENGTH_STATS_PLOT_PATH)
+    fig.savefig(plot_path)
+    logging.info("Successfully saved cluster strength %s plot to %s", metric, plot_path)
     plt.close(fig)
 
 
-def plot_cluster_matchup_stats() -> None:
-    """Plot the cluster matchup statistics."""
-    logging.info("Plotting cluster matchup stats...")
+def _plot_cluster_matchup(
+    column: str, theoretical_average: float, default_deviation: float, cmap: str, title: str, value_format: str, plot_path: Path
+) -> None:
+    """Plot the cluster matchup of a metric."""
+    logging.info("Plotting cluster matchup %s...", title.lower())
 
     # Load statistics.
     df = pd.read_csv(config.CLUSTER_MATCHUP_STATS_PATH)
-    pivot_rank = df.pivot(index="target_cluster", columns="opponent_cluster", values="avg_rank_vs_opponent")
-    pivot_score = df.pivot(index="target_cluster", columns="opponent_cluster", values="avg_score_vs_opponent")
+    pivot = df.pivot(index="target_cluster", columns="opponent_cluster", values=column)
 
-    # Initialize figure with subplots.
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13, 5))
+    # Calculate the symmetric color range around the theoretical average.
+    deviation = np.abs(pivot.values - theoretical_average).max()
+    deviation = deviation if deviation > 0 else default_deviation
+    vmin, vmax = theoretical_average - deviation, theoretical_average + deviation
 
-    rank_dev = np.abs(pivot_rank.values - 2.50).max()
-    rank_dev = rank_dev if rank_dev > 0 else 0.05
+    # Initialize figure.
+    fig, ax = plt.subplots(figsize=(7, 5.5))
 
-    score_dev = np.abs(pivot_score.values - 25000).max()
-    score_dev = score_dev if score_dev > 0 else 500
+    # Plot heatmap.
+    image = ax.imshow(pivot.values, cmap=cmap, vmin=vmin, vmax=vmax)
+    fig.colorbar(image, ax=ax, label=f"{title} vs. Opponent")
 
-    # Plot first heatmap.
-    im1 = ax1.imshow(pivot_rank.values, cmap="Blues", vmin=2.50 - rank_dev, vmax=2.50 + rank_dev)
-    cbar1 = ax1.figure.colorbar(im1, ax=ax1)
-    cbar1.ax.set_ylabel("Average Rank vs Opponent")
-
-    cluster_labels = [f"Cluster {int(c)}" for c in pivot_rank.columns]
-
-    ax1.set_xticks(np.arange(len(cluster_labels)))
-    ax1.set_yticks(np.arange(len(cluster_labels)))
-    ax1.set_xticklabels(cluster_labels)
-    ax1.set_yticklabels(cluster_labels)
-    ax1.set_title("Average Rank")
-    ax1.grid(False)
-    ax1.set_xlabel("Opponent Cluster")
-    ax1.set_ylabel("Target Cluster")
-    plt.setp(ax1.get_xticklabels(), rotation=45, ha="right", rotation_mode="anchor")
+    # Plot values.
+    cluster_labels = [f"Cluster {int(c)}" for c in pivot.columns]
 
     for i in range(len(cluster_labels)):
         for j in range(len(cluster_labels)):
-            val = pivot_rank.values[i, j]
-            ax1.text(j, i, f"{val:.3f}", ha="center", va="center", color="black")
+            value = pivot.values[i, j]
+            text_color = "white" if (value - vmin) / (vmax - vmin) > 0.65 else "black"
+            ax.text(j, i, value_format.format(value), ha="center", va="center", color=text_color)
 
-    # Plot second heatmap.
-    im2 = ax2.imshow(pivot_score.values, cmap="Greens", vmin=25000 - score_dev, vmax=25000 + score_dev)
-    cbar2 = ax2.figure.colorbar(im2, ax=ax2)
-    cbar2.ax.set_ylabel("Average Final Score vs Opponent")
-
-    ax2.set_xticks(np.arange(len(cluster_labels)))
-    ax2.set_yticks(np.arange(len(cluster_labels)))
-    ax2.set_xticklabels(cluster_labels)
-    ax2.set_yticklabels(cluster_labels)
-    ax2.set_title("Average Final Score")
-    ax2.grid(False)
-    ax2.set_xlabel("Opponent Cluster")
-    ax2.set_ylabel("Target Cluster")
-    plt.setp(ax2.get_xticklabels(), rotation=45, ha="right", rotation_mode="anchor")
-
-    for i in range(len(cluster_labels)):
-        for j in range(len(cluster_labels)):
-            val = pivot_score.values[i, j]
-            ax2.text(j, i, f"{val:.0f}", ha="center", va="center", color="black")
-
-    # Configure layout.
-    fig.suptitle("Cluster Matchup")
-    fig.tight_layout()
+    # Configure axes.
+    ax.set_title(f"Cluster Matchup {title}")
+    ax.set_xlabel("Opponent Cluster")
+    ax.set_ylabel("Target Cluster")
+    ax.set_xticks(np.arange(len(cluster_labels)))
+    ax.set_yticks(np.arange(len(cluster_labels)))
+    ax.set_xticklabels(cluster_labels)
+    ax.set_yticklabels(cluster_labels)
+    ax.grid(False)
+    plt.setp(ax.get_xticklabels(), rotation=45, ha="right", rotation_mode="anchor")
 
     # Save plot.
-    fig.savefig(config.CLUSTER_MATCHUP_STATS_PLOT_PATH)
-    logging.info("Successfully saved cluster matchup stats plot to %s", config.CLUSTER_MATCHUP_STATS_PLOT_PATH)
+    fig.savefig(plot_path)
+    logging.info("Successfully saved cluster matchup %s plot to %s", title.lower(), plot_path)
     plt.close(fig)
+
+
+def plot_cluster_strength_rank() -> None:
+    """Plot the cluster strength rank."""
+    _plot_cluster_strength("avg_rank", "rank", 2.50, "Average Rank", "{:.4f}", config.CLUSTER_STRENGTH_RANK_PLOT_PATH)
+
+
+def plot_cluster_strength_score() -> None:
+    """Plot the cluster strength score."""
+    _plot_cluster_strength("avg_score", "final_score", 25000, "Average Final Score", "{:.0f}", config.CLUSTER_STRENGTH_SCORE_PLOT_PATH)
+
+
+def plot_cluster_matchup_rank() -> None:
+    """Plot the cluster matchup rank."""
+    _plot_cluster_matchup("avg_rank_vs_opponent", 2.50, 0.05, "Blues", "Average Rank", "{:.3f}", config.CLUSTER_MATCHUP_RANK_PLOT_PATH)
+
+
+def plot_cluster_matchup_score() -> None:
+    """Plot the cluster matchup score."""
+    _plot_cluster_matchup("avg_score_vs_opponent", 25000, 500, "Greens", "Average Final Score", "{:.0f}", config.CLUSTER_MATCHUP_SCORE_PLOT_PATH)
 
 
 def plot_external_player_cluster_assignments() -> None:
@@ -570,7 +564,7 @@ def plot_external_player_cluster_stability() -> None:
         label="Player Count",
     )
 
-    # Plot threshold line.
+    # Plot mean line.
     mean_ratio = float(df_multi["mode_cluster_ratio"].mean()) if not df_multi.empty else 0.0
     ax.axvline(
         x=mean_ratio,
@@ -580,7 +574,7 @@ def plot_external_player_cluster_stability() -> None:
     )
 
     # Configure axes.
-    ax.set_title("External Player Cluster Stability")
+    ax.set_title("External Player Cluster Stability (Players with 2+ Periods)")
     ax.set_xlabel("Mode Cluster Ratio")
     ax.set_ylabel("Player Count")
     ax.set_xlim(0, 1.0)
@@ -730,8 +724,10 @@ def run_visualizations() -> None:
     plot_gmm_evaluation_stats()
     plot_gmm_clusters_scatter()
     plot_gmm_cluster_original_metrics()
-    plot_cluster_strength_stats()
-    plot_cluster_matchup_stats()
+    plot_cluster_strength_rank()
+    plot_cluster_strength_score()
+    plot_cluster_matchup_rank()
+    plot_cluster_matchup_score()
     plot_external_player_cluster_assignments()
     plot_external_player_period_cluster_distribution()
     plot_external_player_cluster_stability()

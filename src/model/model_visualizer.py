@@ -34,9 +34,9 @@ def _calculate_pooled_accuracy(df: pd.DataFrame, accuracy_col: str) -> pd.Series
     return correct_counts / df.groupby("action_category")["test_count"].sum()
 
 
-def plot_base_training_history() -> None:
-    """Plot the base training history."""
-    logging.info("Plotting base training history...")
+def _plot_base_training_history(metric: str, title: str, plot_path: Path) -> None:
+    """Plot the base training history of a metric."""
+    logging.info("Plotting base training %s history...", metric)
 
     # Load history and summary.
     df = pd.read_csv(config.BASE_TRAINING_HISTORY_PATH)
@@ -45,32 +45,89 @@ def plot_base_training_history() -> None:
     # Exclude the initial model.
     df = df[df["epoch"] > 0]
 
+    # Initialize figure.
+    fig, ax = plt.subplots(figsize=(8, 5))
+
+    # Plot lines.
+    ax.plot(df["epoch"], df[f"train_{metric}"], marker="o", label="Train")
+    ax.plot(df["epoch"], df[f"valid_{metric}"], marker="s", label="Valid")
+
+    # Plot best epoch line.
+    ax.axvline(x=summary["best_epoch"], color="red", linestyle="--", label="Best Epoch")
+
+    # Configure axes.
+    ax.set_title(f"Base Model Training {title}")
+    ax.set_xlabel("Epoch")
+    ax.set_ylabel(title)
+    ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+    ax.legend()
+
+    # Save plot.
+    fig.savefig(plot_path)
+    logging.info("Successfully saved base training %s history plot to %s", metric, plot_path)
+    plt.close(fig)
+
+
+def _plot_finetune_training_history(metric: str, title: str, plot_path: Path) -> None:
+    """Plot the fine-tuning training history of a valid metric."""
+    logging.info("Plotting fine-tuning training %s history...", metric)
+
+    # Load history of each method.
+    history_frames = {
+        method: pd.read_csv(Path(str(config.FINETUNE_TRAINING_HISTORY_PATH).format(method=method))) for method in config.FINETUNE_METHODS_MAPPING
+    }
+
     # Initialize figure with subplots.
-    fig, axes = plt.subplots(1, 2, figsize=(12, 4.5))
+    fig, axes = plt.subplots(1, len(history_frames), figsize=(12, 4.5), sharey=True)
 
-    for ax, metric, title in [(axes[0], "loss", "Loss"), (axes[1], "accuracy", "Accuracy")]:
-        # Plot lines.
-        ax.plot(df["epoch"], df[f"train_{metric}"], marker="o", label="Train")
-        ax.plot(df["epoch"], df[f"valid_{metric}"], marker="s", label="Valid")
+    for i, (method, df) in enumerate(history_frames.items()):
+        ax = axes[i]
 
-        # Plot best epoch line.
-        ax.axvline(x=summary["best_epoch"], color="red", linestyle="--", label="Best Epoch")
+        for persona_index, (_, df_persona) in enumerate(df.groupby("persona_id")):
+            # Plot changes from the base model.
+            changes = df_persona[f"valid_{metric}"] - df_persona[f"valid_{metric}"].iloc[0]
+            ax.plot(df_persona["epoch"], changes, color=f"C{i}", linewidth=1, alpha=0.3, label="Persona" if persona_index == 0 else None)
+
+            # Plot the best epoch.
+            best_index = int(df_persona["valid_loss"].to_numpy().argmin())
+            ax.scatter(
+                df_persona["epoch"].iloc[best_index],
+                changes.iloc[best_index],
+                color=f"C{i}",
+                s=15,
+                zorder=3,
+                label="Best Epoch" if persona_index == 0 else None,
+            )
+
+        # Plot base model line.
+        ax.axhline(y=0, color="red", linestyle="--", label="Base Model")
 
         # Configure axes.
-        ax.set_title(title)
+        ax.set_title(config.FINETUNE_METHODS_MAPPING[method])
         ax.set_xlabel("Epoch")
-        ax.set_ylabel(title)
         ax.xaxis.set_major_locator(MaxNLocator(integer=True))
         ax.legend()
 
+    axes[0].set_ylabel(f"Valid {title} Change")
+
     # Configure layout.
-    fig.suptitle("Base Model Training History")
+    fig.suptitle(f"Fine-tuning Training {title} History")
     fig.tight_layout()
 
     # Save plot.
-    fig.savefig(config.BASE_TRAINING_HISTORY_PLOT_PATH)
-    logging.info("Successfully saved base training history plot to %s", config.BASE_TRAINING_HISTORY_PLOT_PATH)
+    fig.savefig(plot_path)
+    logging.info("Successfully saved fine-tuning training %s history plot to %s", metric, plot_path)
     plt.close(fig)
+
+
+def plot_base_training_loss_history() -> None:
+    """Plot the base training loss history."""
+    _plot_base_training_history("loss", "Loss", config.BASE_TRAINING_LOSS_HISTORY_PLOT_PATH)
+
+
+def plot_base_training_accuracy_history() -> None:
+    """Plot the base training accuracy history."""
+    _plot_base_training_history("accuracy", "Accuracy", config.BASE_TRAINING_ACCURACY_HISTORY_PLOT_PATH)
 
 
 def plot_base_training_action_accuracy() -> None:
@@ -149,76 +206,31 @@ def plot_base_training_category_accuracy() -> None:
     plt.close(fig)
 
 
-def plot_finetune_training_history() -> None:
-    """Plot the fine-tuning training history."""
-    logging.info("Plotting fine-tuning training history...")
-
-    # Load history of each method.
-    history_frames = {
-        method: pd.read_csv(Path(str(config.FINETUNE_TRAINING_HISTORY_PATH).format(method=method))) for method in config.FINETUNE_METHODS_MAPPING
-    }
-
-    # Initialize figure with subplots.
-    fig, axes = plt.subplots(2, len(history_frames), figsize=(12, 8), sharex="col", sharey="row")
-
-    for i, (method, df) in enumerate(history_frames.items()):
-        for persona_index, (_, df_persona) in enumerate(df.groupby("persona_id")):
-            best_index = int(df_persona["valid_loss"].to_numpy().argmin())
-
-            for ax, metric in [(axes[0, i], "valid_loss"), (axes[1, i], "valid_accuracy")]:
-                # Plot changes from the base model.
-                changes = df_persona[metric] - df_persona[metric].iloc[0]
-                ax.plot(df_persona["epoch"], changes, color=f"C{i}", linewidth=1, alpha=0.3, label="Persona" if persona_index == 0 else None)
-
-                # Plot the best epoch.
-                ax.scatter(
-                    df_persona["epoch"].iloc[best_index],
-                    changes.iloc[best_index],
-                    color=f"C{i}",
-                    s=15,
-                    zorder=3,
-                    label="Best Epoch" if persona_index == 0 else None,
-                )
-
-        for ax in axes[:, i]:
-            # Plot base model line.
-            ax.axhline(y=0, color="red", linestyle="--", label="Base Model")
-            ax.xaxis.set_major_locator(MaxNLocator(integer=True))
-
-        # Configure axes.
-        axes[0, i].set_title(config.FINETUNE_METHODS_MAPPING[method])
-        axes[0, i].legend()
-        axes[1, i].set_xlabel("Epoch")
-
-    axes[0, 0].set_ylabel("Valid Loss Change")
-    axes[1, 0].set_ylabel("Valid Accuracy Change")
-
-    # Configure layout.
-    fig.suptitle("Fine-tuning Training History")
-    fig.tight_layout()
-
-    # Save plot.
-    fig.savefig(config.FINETUNE_TRAINING_HISTORY_PLOT_PATH)
-    logging.info("Successfully saved fine-tuning training history plot to %s", config.FINETUNE_TRAINING_HISTORY_PLOT_PATH)
-    plt.close(fig)
+def plot_finetune_training_loss_history() -> None:
+    """Plot the fine-tuning training loss history."""
+    _plot_finetune_training_history("loss", "Loss", config.FINETUNE_TRAINING_LOSS_HISTORY_PLOT_PATH)
 
 
-def plot_finetune_training_stats() -> None:
-    """Plot the fine-tuning training statistics."""
-    logging.info("Plotting fine-tuning training stats...")
+def plot_finetune_training_accuracy_history() -> None:
+    """Plot the fine-tuning training accuracy history."""
+    _plot_finetune_training_history("accuracy", "Accuracy", config.FINETUNE_TRAINING_ACCURACY_HISTORY_PLOT_PATH)
+
+
+def plot_finetune_training_accuracy_scatter() -> None:
+    """Plot the fine-tuning training accuracy scatter."""
+    logging.info("Plotting fine-tuning training accuracy scatter...")
 
     # Load statistics of each method.
     stats_frames = {
         method: pd.read_csv(Path(str(config.FINETUNE_TRAINING_STATS_PATH).format(method=method))) for method in config.FINETUNE_METHODS_MAPPING
     }
-    max_best_epoch = max(int(df["best_epoch"].max()) for df in stats_frames.values())
 
-    # Initialize figure with subplots.
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 5))
+    # Initialize figure.
+    fig, ax = plt.subplots(figsize=(6.5, 6))
 
     # Plot scatter.
     for method, df in stats_frames.items():
-        ax1.scatter(
+        ax.scatter(
             df["base_test_accuracy"],
             df["test_accuracy"],
             alpha=0.7,
@@ -228,41 +240,56 @@ def plot_finetune_training_stats() -> None:
         )
 
     # Plot no change line.
-    limits = [min(ax1.get_xlim()[0], ax1.get_ylim()[0]), max(ax1.get_xlim()[1], ax1.get_ylim()[1])]
-    ax1.plot(limits, limits, color="red", linestyle="--", linewidth=1.5, label="No Change")
+    limits = (min(ax.get_xlim()[0], ax.get_ylim()[0]), max(ax.get_xlim()[1], ax.get_ylim()[1]))
+    ax.plot(limits, limits, color="red", linestyle="--", linewidth=1.5, label="No Change")
 
     # Configure axes.
-    ax1.set_xlim(limits)
-    ax1.set_ylim(limits)
-    ax1.set_aspect("equal")
-    ax1.set_title("Test Accuracy per Persona")
-    ax1.set_xlabel("Base Model")
-    ax1.set_ylabel("Fine-tuned Model")
-    ax1.legend()
+    ax.set_xlim(limits)
+    ax.set_ylim(limits)
+    ax.set_aspect("equal")
+    ax.set_title("Test Accuracy per Persona")
+    ax.set_xlabel("Base Model Test Accuracy")
+    ax.set_ylabel("Fine-tuned Model Test Accuracy")
+    ax.legend()
+
+    # Save plot.
+    fig.savefig(config.FINETUNE_TRAINING_ACCURACY_SCATTER_PLOT_PATH)
+    logging.info("Successfully saved fine-tuning training accuracy scatter plot to %s", config.FINETUNE_TRAINING_ACCURACY_SCATTER_PLOT_PATH)
+    plt.close(fig)
+
+
+def plot_finetune_training_best_epoch() -> None:
+    """Plot the fine-tuning training best epoch."""
+    logging.info("Plotting fine-tuning training best epoch...")
+
+    # Load statistics of each method.
+    stats_frames = {
+        method: pd.read_csv(Path(str(config.FINETUNE_TRAINING_STATS_PATH).format(method=method))) for method in config.FINETUNE_METHODS_MAPPING
+    }
+    max_best_epoch = max(int(df["best_epoch"].max()) for df in stats_frames.values())
+
+    # Initialize figure.
+    fig, ax = plt.subplots(figsize=(8, 5))
 
     # Plot histogram.
-    ax2.hist(
+    ax.hist(
         [df["best_epoch"] for df in stats_frames.values()],
-        bins=np.arange(max_best_epoch + 2) - 0.5,
+        bins=(np.arange(max_best_epoch + 2) - 0.5).tolist(),
         alpha=0.7,
         edgecolor="black",
         label=list(config.FINETUNE_METHODS_MAPPING.values()),
     )
 
     # Configure axes.
-    ax2.set_title("Best Epoch per Persona")
-    ax2.set_xlabel("Best Epoch")
-    ax2.set_ylabel("Persona Count")
-    ax2.xaxis.set_major_locator(MaxNLocator(integer=True))
-    ax2.legend()
-
-    # Configure layout.
-    fig.suptitle("Fine-tuning Training Statistics")
-    fig.tight_layout()
+    ax.set_title("Best Epoch per Persona")
+    ax.set_xlabel("Best Epoch")
+    ax.set_ylabel("Persona Count")
+    ax.xaxis.set_major_locator(MaxNLocator(integer=True))
+    ax.legend()
 
     # Save plot.
-    fig.savefig(config.FINETUNE_TRAINING_STATS_PLOT_PATH)
-    logging.info("Successfully saved fine-tuning training stats plot to %s", config.FINETUNE_TRAINING_STATS_PLOT_PATH)
+    fig.savefig(config.FINETUNE_TRAINING_BEST_EPOCH_PLOT_PATH)
+    logging.info("Successfully saved fine-tuning training best epoch plot to %s", config.FINETUNE_TRAINING_BEST_EPOCH_PLOT_PATH)
     plt.close(fig)
 
 
@@ -291,8 +318,8 @@ def plot_finetune_training_category_accuracy() -> None:
     positions = np.arange(len(categories))
 
     # Plot grouped bars.
-    for i, (label, accuracy) in enumerate(accuracies.items()):
-        ax.bar(positions + (i - 1) * bar_width, accuracy.reindex(categories), width=bar_width, label=label)
+    for i, ((label, accuracy), color) in enumerate(zip(accuracies.items(), ["gray", "C0", "C1"])):
+        ax.bar(positions + (i - 1) * bar_width, accuracy.reindex(categories), width=bar_width, color=color, label=label)
 
     # Configure axes.
     ax.set_title("Persona Test Accuracy by Action Category")
@@ -323,7 +350,8 @@ def run_base_visualizations() -> None:
     utils.setup_plot_style()
 
     # Execute each visualization generation.
-    plot_base_training_history()
+    plot_base_training_loss_history()
+    plot_base_training_accuracy_history()
     plot_base_training_action_accuracy()
     plot_base_training_category_accuracy()
 
@@ -340,8 +368,10 @@ def run_finetune_visualizations() -> None:
     utils.setup_plot_style()
 
     # Execute each visualization generation.
-    plot_finetune_training_history()
-    plot_finetune_training_stats()
+    plot_finetune_training_loss_history()
+    plot_finetune_training_accuracy_history()
+    plot_finetune_training_accuracy_scatter()
+    plot_finetune_training_best_epoch()
     plot_finetune_training_category_accuracy()
 
     logging.info("Successfully generated fine-tuned model visualizations.")

@@ -37,7 +37,7 @@ def plot_base_dataset_action_distribution() -> None:
 
     # Plot heatmap.
     image = ax.imshow(tile_ratios, aspect="auto", cmap="viridis", norm=LogNorm())
-    fig.colorbar(image, ax=ax, label="Ratio")
+    fig.colorbar(image, ax=ax, label="Population Ratio")
 
     # Plot boundary lines between suits and honors.
     for boundary in [8.5, 17.5, 26.5]:
@@ -128,39 +128,55 @@ def plot_finetune_dataset_category_distribution() -> None:
     plt.close(fig)
 
 
-def plot_finetune_dataset_stats() -> None:
-    """Plot the fine-tuning dataset statistics."""
-    logging.info("Plotting fine-tuning dataset stats...")
+def plot_finetune_dataset_sample_count() -> None:
+    """Plot the fine-tuning dataset sample count."""
+    logging.info("Plotting fine-tuning dataset sample count...")
+
+    # Load statistics.
+    df = pd.read_csv(config.FINETUNE_DATASET_STATS_PATH)
+
+    # Initialize figure.
+    fig, ax = plt.subplots(figsize=(8, 5))
+
+    # Plot histogram.
+    ax.hist(df["train_sample_count"] / 1000, bins=15, alpha=0.7, edgecolor="black")
+
+    # Configure axes.
+    ax.set_title("Train Samples per Persona")
+    ax.set_xlabel("Train Sample Count (Thousands)")
+    ax.set_ylabel("Persona Count")
+
+    # Save plot.
+    fig.savefig(config.FINETUNE_DATASET_SAMPLE_COUNT_PLOT_PATH)
+    logging.info("Successfully saved fine-tuning dataset sample count plot to %s", config.FINETUNE_DATASET_SAMPLE_COUNT_PLOT_PATH)
+    plt.close(fig)
+
+
+def plot_finetune_dataset_deviation() -> None:
+    """Plot the fine-tuning dataset deviation."""
+    logging.info("Plotting fine-tuning dataset deviation...")
 
     # Load statistics.
     df = pd.read_csv(config.FINETUNE_DATASET_STATS_PATH)
     comparison_names = ["sampled_vs_all", "valid_vs_train", "test_vs_train"]
 
-    # Initialize figure with subplots.
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12, 4.5))
-
-    # Plot histogram.
-    ax1.hist(df["train_sample_count"] / 1000, bins=15, alpha=0.7, edgecolor="black")
-    ax1.set_title("Train Samples per Persona")
-    ax1.set_xlabel("Train Sample Count (Thousands)")
-    ax1.set_ylabel("Persona Count")
+    # Initialize figure.
+    fig, ax = plt.subplots(figsize=(8, 5))
 
     # Plot box plot.
-    ax2.boxplot(
+    ax.boxplot(
         [df[f"{comparison_name}_total_variation_distance"] for comparison_name in comparison_names],
         tick_labels=["Sampled vs. All Games", "Valid vs. Train", "Test vs. Train"],
         widths=0.5,
     )
-    ax2.set_title("Action Distribution Deviation")
-    ax2.set_ylabel("Total Variation Distance")
 
-    # Configure layout.
-    fig.suptitle("Fine-tuning Dataset Statistics")
-    fig.tight_layout()
+    # Configure axes.
+    ax.set_title("Action Distribution Deviation")
+    ax.set_ylabel("Total Variation Distance")
 
     # Save plot.
-    fig.savefig(config.FINETUNE_DATASET_STATS_PLOT_PATH)
-    logging.info("Successfully saved fine-tuning dataset stats plot to %s", config.FINETUNE_DATASET_STATS_PLOT_PATH)
+    fig.savefig(config.FINETUNE_DATASET_DEVIATION_PLOT_PATH)
+    logging.info("Successfully saved fine-tuning dataset deviation plot to %s", config.FINETUNE_DATASET_DEVIATION_PLOT_PATH)
     plt.close(fig)
 
 
@@ -177,7 +193,8 @@ def run_visualizations() -> None:
     plot_base_dataset_action_distribution()
     plot_base_dataset_category_distribution()
     plot_finetune_dataset_category_distribution()
-    plot_finetune_dataset_stats()
+    plot_finetune_dataset_sample_count()
+    plot_finetune_dataset_deviation()
 
     logging.info("Successfully generated all visualizations.")
 

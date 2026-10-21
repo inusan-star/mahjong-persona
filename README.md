@@ -31,11 +31,11 @@ mahjong-persona/
 │   │   │   │   ├── key_*.npy                           # Decision keys (game, round, decision, and seat indices).
 │   │   │   │   ├── legal_action_*.npy                  # Legal action masks (180), stored as packed bits.
 │   │   │   │   └── state_*.npy                         # Encoded states (34 × 373), stored as packed bits.
-│   │   │   ├── metadata.json                           # State shape, action count, decision key fields, and shard sizes of each split.
+│   │   │   ├── metadata.json                           # Shapes and shard sizes of each split.
 │   │   │   └── split_games.parquet                     # Split and sampled decision counts of each game.
 │   │   └── finetune/                                   # [dataset_builder.py --target finetune]
 │   │       ├── persona_{000..099}/{train,valid,test}/  # Shuffled shards of each persona and split.
-│   │       ├── metadata.json                           # State shape, action count, decision key fields, and shard sizes of each persona and split.
+│   │       ├── metadata.json                           # Shapes and shard sizes of each persona and split.
 │   │       └── split_games.parquet                     # Split games and seats of each persona.
 │   ├── db/
 │   │   └── mahjong.duckdb                              # [db_initializer.py, data_ingestor.py] DuckDB database of games, game_results, and round_player_stats.
@@ -48,21 +48,23 @@ mahjong-persona/
 ├── mjx-convert/  # Custom fork of mjx-convert (cloned during setup).
 ├── results/
 │   ├── analysis/
-│   │   ├── figures/                                                  # [results_visualizer.py]
-│   │   │   ├── cluster_matchup_stats_plot.png                        # Heatmaps of average rank and final score against opponent clusters.
-│   │   │   ├── cluster_strength_stats_plot.png                       # Bar charts of average rank and final score of each cluster.
+│   │   ├── figures/                                                  # [analysis_visualizer.py]
+│   │   │   ├── cluster_matchup_rank_plot.png                         # Heatmap of average rank against opponent clusters.
+│   │   │   ├── cluster_matchup_score_plot.png                        # Heatmap of average final score against opponent clusters.
+│   │   │   ├── cluster_strength_rank_plot.png                        # Error bar plot of average rank of each cluster.
+│   │   │   ├── cluster_strength_score_plot.png                       # Error bar plot of average final score of each cluster.
 │   │   │   ├── external_player_cluster_assignments_plot.png          # Scatter plot of external players over Tenhou GMM ellipses.
 │   │   │   ├── external_player_cluster_stability_plot.png            # Histogram of mode cluster ratios of each player.
 │   │   │   ├── external_player_period_cluster_distribution_plot.png  # Stacked bar chart of cluster ratios of each period.
 │   │   │   ├── gmm_cluster_original_metrics_plot.png                 # Radar chart of normalized process metrics of each cluster.
-│   │   │   ├── gmm_clusters_scatter_plot.png                         # Scatter plot of GMM clusters, weights, and 95% ellipses.
+│   │   │   ├── gmm_clusters_scatter_plot.png                         # Scatter plot of GMM clusters in PCA space.
 │   │   │   ├── gmm_evaluation_stats_plot.png                         # Line plot of AIC and BIC over component counts.
 │   │   │   ├── pca_factor_loadings_plot.png                          # Bar chart of PCA loadings of process metrics.
 │   │   │   ├── pca_variance_stats_plot.png                           # Bar and line chart of explained variance ratios.
 │   │   │   ├── target_personas_plot.png                              # Scatter plot of the selected pure, hybrid, and random personas.
 │   │   │   └── volume_filtering_stats_plot.png                       # Line plot of player counts over round thresholds.
 │   │   ├── summaries/
-│   │   │   ├── cluster_strength_significance_summary.json            # [strength_evaluator.py] Player-level ANOVA results, effect sizes, and 95% confidence intervals of cluster strength.
+│   │   │   ├── cluster_strength_significance_summary.json            # [strength_evaluator.py] ANOVA results, effect sizes, and confidence intervals of cluster strength.
 │   │   │   ├── clustering_features_summary.json                      # [style_clusterer.py] GMM selection results and criterion scores.
 │   │   │   ├── external_player_mapping_summary.json                  # [player_mapper.py] Input overview and style stability statistics of external players.
 │   │   │   ├── pca_features_summary.json                             # [pca_reducer.py] PCA settings and explained variance.
@@ -85,9 +87,10 @@ mahjong-persona/
 │   ├── data/
 │   │   ├── figures/                                                  # [dataset_visualizer.py]
 │   │   │   ├── base_dataset_action_distribution_plot.png             # Heatmap of the population ratios of tile actions.
-│   │   │   ├── base_dataset_category_distribution_plot.png           # Grouped bar chart of action category ratios of the population and each split.
-│   │   │   ├── finetune_dataset_category_distribution_plot.png       # Box plot of persona action category ratios relative to the base population.
-│   │   │   └── finetune_dataset_stats_plot.png                       # Histogram of train sample counts and box plot of distribution deviations.
+│   │   │   ├── base_dataset_category_distribution_plot.png           # Grouped bar chart of action category ratios of each split.
+│   │   │   ├── finetune_dataset_category_distribution_plot.png       # Box plot of action category ratios relative to the base population.
+│   │   │   ├── finetune_dataset_deviation_plot.png                   # Box plot of distribution deviations.
+│   │   │   └── finetune_dataset_sample_count_plot.png                # Histogram of train sample counts.
 │   │   ├── summaries/                                                # [dataset_builder.py]
 │   │   │   ├── base_dataset_summary.json                             # Game exclusion, split sizes, and distribution deviations.
 │   │   │   └── finetune_dataset_summary.json                         # Sample counts and distribution deviations over personas.
@@ -98,12 +101,15 @@ mahjong-persona/
 │   │       └── finetune_dataset_stats.csv                            # Split sizes and distribution deviations of each persona.
 │   └── model/
 │       ├── figures/                                                  # [model_visualizer.py]
+│       │   ├── base_training_accuracy_history_plot.png               # Line plot of train and valid accuracy over epochs.
 │       │   ├── base_training_action_accuracy_plot.png                # Heatmap of test accuracy of tile actions.
 │       │   ├── base_training_category_accuracy_plot.png              # Bar chart of test accuracy of each action category.
-│       │   ├── base_training_history_plot.png                        # Line plots of train and valid loss and accuracy over epochs.
-│       │   ├── finetune_training_category_accuracy_plot.png          # Grouped bar chart of base and fine-tuned test accuracy of each action category over personas.
-│       │   ├── finetune_training_history_plot.png                    # Line plots of valid loss changes from the base model of each persona over epochs.
-│       │   └── finetune_training_stats_plot.png                      # Scatter plot of base and fine-tuned test accuracy and histogram of best epochs.
+│       │   ├── base_training_loss_history_plot.png                   # Line plot of train and valid loss over epochs.
+│       │   ├── finetune_training_accuracy_history_plot.png           # Line plots of valid accuracy changes of each persona over epochs.
+│       │   ├── finetune_training_accuracy_scatter_plot.png           # Scatter plot of base and fine-tuned test accuracy.
+│       │   ├── finetune_training_best_epoch_plot.png                 # Histogram of best epochs.
+│       │   ├── finetune_training_category_accuracy_plot.png          # Grouped bar chart of test accuracy of each action category.
+│       │   └── finetune_training_loss_history_plot.png               # Line plots of valid loss changes of each persona over epochs.
 │       ├── summaries/                                                # [model_trainer.py]
 │       │   ├── base_training_summary.json                            # Settings, epochs, and valid and test metrics of the base model.
 │       │   └── finetune_{full,lora}_training_summary.json            # Settings and mean test metrics over personas.
@@ -111,16 +117,16 @@ mahjong-persona/
 │           ├── base_training_action_accuracy.csv                     # Test accuracy of each action.
 │           ├── base_training_category_accuracy.csv                   # Test accuracy of each action category.
 │           ├── base_training_history.csv                             # Train and valid metrics of each epoch.
-│           ├── finetune_{full,lora}_training_category_accuracy.csv   # Base and fine-tuned test accuracy of each persona and action category.
+│           ├── finetune_{full,lora}_training_category_accuracy.csv   # Test accuracy of each persona and action category.
 │           ├── finetune_{full,lora}_training_history.csv             # Train and valid metrics of each persona and epoch.
-│           └── finetune_{full,lora}_training_stats.csv               # Best epoch and base and fine-tuned metrics of each persona.
+│           └── finetune_{full,lora}_training_stats.csv               # Best epoch and metrics of each persona.
 ├── src/
 │   ├── analysis/
+│   │   ├── analysis_visualizer.py # Generate analysis visualizations.
 │   │   ├── metrics_calculator.py  # Calculate process metrics.
 │   │   ├── pca_reducer.py         # Reduce dimensions via PCA.
 │   │   ├── persona_selector.py    # Select target personas.
 │   │   ├── player_mapper.py       # Map external player statistics.
-│   │   ├── results_visualizer.py  # Generate analysis visualizations.
 │   │   ├── strength_evaluator.py  # Evaluate cluster performance.
 │   │   └── style_clusterer.py     # Cluster play styles via GMM.
 │   ├── data/
@@ -278,7 +284,7 @@ python src/analysis/persona_selector.py
 Generate visualization plots for the play style analysis.
 
 ```bash
-python src/analysis/results_visualizer.py
+python src/analysis/analysis_visualizer.py
 ```
 
 ## Dataset Construction
