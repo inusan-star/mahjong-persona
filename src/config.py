@@ -54,6 +54,7 @@ RESULTS_DATA_FIGURES_DIR = RESULTS_DATA_DIR / "figures"
 RESULTS_MODEL_DIR = RESULTS_DIR / "model"
 RESULTS_MODEL_SUMMARIES_DIR = RESULTS_MODEL_DIR / "summaries"
 RESULTS_MODEL_TABLES_DIR = RESULTS_MODEL_DIR / "tables"
+RESULTS_MODEL_FIGURES_DIR = RESULTS_MODEL_DIR / "figures"
 
 # Analysis Summaries
 PROCESS_METRICS_SUMMARY_PATH = RESULTS_ANALYSIS_SUMMARIES_DIR / "process_metrics_summary.json"
@@ -103,6 +104,7 @@ FINETUNE_DATASET_STATS_PATH = RESULTS_DATA_TABLES_DIR / "finetune_dataset_stats.
 FINETUNE_DATASET_CATEGORY_DISTRIBUTION_PATH = RESULTS_DATA_TABLES_DIR / "finetune_dataset_category_distribution.csv"
 
 # Data Figures
+BASE_DATASET_ACTION_DISTRIBUTION_PLOT_PATH = RESULTS_DATA_FIGURES_DIR / "base_dataset_action_distribution_plot.png"
 BASE_DATASET_CATEGORY_DISTRIBUTION_PLOT_PATH = RESULTS_DATA_FIGURES_DIR / "base_dataset_category_distribution_plot.png"
 FINETUNE_DATASET_CATEGORY_DISTRIBUTION_PLOT_PATH = RESULTS_DATA_FIGURES_DIR / "finetune_dataset_category_distribution_plot.png"
 FINETUNE_DATASET_STATS_PLOT_PATH = RESULTS_DATA_FIGURES_DIR / "finetune_dataset_stats_plot.png"
@@ -118,6 +120,14 @@ BASE_TRAINING_CATEGORY_ACCURACY_PATH = RESULTS_MODEL_TABLES_DIR / "base_training
 FINETUNE_TRAINING_HISTORY_PATH = RESULTS_MODEL_TABLES_DIR / "finetune_{method}_training_history.csv"
 FINETUNE_TRAINING_STATS_PATH = RESULTS_MODEL_TABLES_DIR / "finetune_{method}_training_stats.csv"
 FINETUNE_TRAINING_CATEGORY_ACCURACY_PATH = RESULTS_MODEL_TABLES_DIR / "finetune_{method}_training_category_accuracy.csv"
+
+# Model Figures
+BASE_TRAINING_HISTORY_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "base_training_history_plot.png"
+BASE_TRAINING_ACTION_ACCURACY_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "base_training_action_accuracy_plot.png"
+BASE_TRAINING_CATEGORY_ACCURACY_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "base_training_category_accuracy_plot.png"
+FINETUNE_TRAINING_HISTORY_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "finetune_training_history_plot.png"
+FINETUNE_TRAINING_STATS_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "finetune_training_stats_plot.png"
+FINETUNE_TRAINING_CATEGORY_ACCURACY_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "finetune_training_category_accuracy_plot.png"
 
 # ==================================================
 # Execution Settings.
@@ -182,6 +192,17 @@ ACTION_CATEGORY_RANGES = {
     "abortive_draw_nine_terminals": (178, 179),
     "pass": (179, 180),
 }
+TILE_ACTION_RANGES = {
+    "discard": [(0, 34, list(range(34))), (34, 37, [4, 13, 22])],
+    "tsumogiri": [(37, 71, list(range(34))), (71, 74, [4, 13, 22])],
+    "chi": [
+        (74, 95, [suit * 9 + number for suit in range(3) for number in range(7)]),
+        (95, 104, [suit * 9 + number for suit in range(3) for number in range(2, 5)]),
+    ],
+    "pon": [(104, 138, list(range(34))), (138, 141, [4, 13, 22])],
+    "kan": [(141, 175, list(range(34)))],
+}
+TILE_TYPE_NAMES = [f"{number}{suit}" for suit in "mps" for number in range(1, 10)] + ["E", "S", "W", "N", "Wh", "Gr", "Rd"]
 
 # ==================================================
 # Model Settings.
@@ -199,6 +220,10 @@ BASE_LEARNING_RATE = 3e-4
 FINETUNE_LEARNING_RATES = {
     "full": BASE_LEARNING_RATE / 10,
     "lora": BASE_LEARNING_RATE,
+}
+FINETUNE_METHODS_MAPPING = {
+    "full": "Full Fine-tuning",
+    "lora": "LoRA",
 }
 WEIGHT_DECAY = 0.01
 GRADIENT_CLIP_NORM = 1.0

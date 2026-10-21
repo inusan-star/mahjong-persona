@@ -84,6 +84,7 @@ mahjong-persona/
 │   │       └── volume_filtering_stats.csv                            # [metrics_calculator.py] Player counts over round thresholds.
 │   ├── data/
 │   │   ├── figures/                                                  # [dataset_visualizer.py]
+│   │   │   ├── base_dataset_action_distribution_plot.png             # Heatmap of the population ratios of tile actions.
 │   │   │   ├── base_dataset_category_distribution_plot.png           # Grouped bar chart of action category ratios of the population and each split.
 │   │   │   ├── finetune_dataset_category_distribution_plot.png       # Box plot of persona action category ratios relative to the base population.
 │   │   │   └── finetune_dataset_stats_plot.png                       # Histogram of train sample counts and box plot of distribution deviations.
@@ -95,11 +96,18 @@ mahjong-persona/
 │   │       ├── base_dataset_category_distribution.csv                # Action category counts and ratios of the population and each split.
 │   │       ├── finetune_dataset_category_distribution.csv            # Action category counts and ratios of each persona and split.
 │   │       └── finetune_dataset_stats.csv                            # Split sizes and distribution deviations of each persona.
-│   └── model/                                                        # [model_trainer.py]
-│       ├── summaries/
+│   └── model/
+│       ├── figures/                                                  # [model_visualizer.py]
+│       │   ├── base_training_action_accuracy_plot.png                # Heatmap of test accuracy of tile actions.
+│       │   ├── base_training_category_accuracy_plot.png              # Bar chart of test accuracy of each action category.
+│       │   ├── base_training_history_plot.png                        # Line plots of train and valid loss and accuracy over epochs.
+│       │   ├── finetune_training_category_accuracy_plot.png          # Grouped bar chart of base and fine-tuned test accuracy of each action category over personas.
+│       │   ├── finetune_training_history_plot.png                    # Line plots of valid loss changes from the base model of each persona over epochs.
+│       │   └── finetune_training_stats_plot.png                      # Scatter plot of base and fine-tuned test accuracy and histogram of best epochs.
+│       ├── summaries/                                                # [model_trainer.py]
 │       │   ├── base_training_summary.json                            # Settings, epochs, and valid and test metrics of the base model.
 │       │   └── finetune_{full,lora}_training_summary.json            # Settings and mean test metrics over personas.
-│       └── tables/
+│       └── tables/                                                   # [model_trainer.py]
 │           ├── base_training_action_accuracy.csv                     # Test accuracy of each action.
 │           ├── base_training_category_accuracy.csv                   # Test accuracy of each action category.
 │           ├── base_training_history.csv                             # Train and valid metrics of each epoch.
@@ -128,6 +136,7 @@ mahjong-persona/
 │   ├── model/
 │   │   ├── dataset_loader.py      # Load dataset shards onto the GPU.
 │   │   ├── model_trainer.py       # Train the base model and fine-tune each persona.
+│   │   ├── model_visualizer.py    # Generate model visualizations.
 │   │   └── policy_network.py      # Define and load the Transformer policy network with LoRA.
 │   ├── config.py                  # Path, execution, analysis, dataset, model, and training settings.
 │   └── utils.py                   # Logging and plot style settings.
@@ -315,4 +324,13 @@ Fine-tune the base model for each target persona with full fine-tuning or LoRA.
 ```bash
 python src/model/model_trainer.py --target finetune --method full --device cuda:0
 python src/model/model_trainer.py --target finetune --method lora --device cuda:0
+```
+
+### 3. Generate Model Visualizations
+
+Generate visualization plots for the base model and the fine-tuned models.
+
+```bash
+python src/model/model_visualizer.py --target base
+python src/model/model_visualizer.py --target finetune
 ```

@@ -4,6 +4,8 @@ import mjx
 from mjx import utils
 import numpy as np
 
+import src.config as config
+
 
 class StateEncoder:
     """State encoder."""
@@ -121,21 +123,10 @@ class StateEncoder:
         """Legal Actions (14 channels)."""
         res = np.zeros((34, 14), dtype=np.bool_)
         action_mask = obs.action_mask() > 0
-        red_tile_types = [4, 13, 22]
-        chi_tile_types = [suit * 9 + number for suit in range(3) for number in range(7)]
-        red_chi_tile_types = [suit * 9 + number for suit in range(3) for number in range(2, 5)]
+        action_ranges = [action_range for type_ranges in config.TILE_ACTION_RANGES.values() for action_range in type_ranges]
 
-        res[:, 0] = action_mask[0:34]
-        res[red_tile_types, 1] = action_mask[34:37]
-        res[:, 2] = action_mask[37:71]
-        res[red_tile_types, 3] = action_mask[71:74]
-
-        res[chi_tile_types, 4] = action_mask[74:95]
-        res[red_chi_tile_types, 5] = action_mask[95:104]
-
-        res[:, 6] = action_mask[104:138]
-        res[red_tile_types, 7] = action_mask[138:141]
-        res[:, 8] = action_mask[141:175]
+        for channel, (start, end, tile_types) in enumerate(action_ranges):
+            res[tile_types, channel] = action_mask[start:end]
 
         res[:, 9:14] = action_mask[175:180]
 

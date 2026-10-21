@@ -1,11 +1,62 @@
 import logging
 
+from matplotlib.colors import LogNorm
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
 import src.config as config
 import src.utils as utils
+
+
+def _aggregate_tile_actions(action_values: np.ndarray) -> np.ndarray:
+    """Aggregate values of tile actions into action types and tile types."""
+    tile_values = np.zeros((len(config.TILE_ACTION_RANGES), len(config.TILE_TYPE_NAMES)))
+    is_valid = np.zeros(tile_values.shape, dtype=bool)
+
+    # Merge red fives into their tile types and index chi by the lowest tile.
+    for row, type_ranges in enumerate(config.TILE_ACTION_RANGES.values()):
+        for start, end, tile_types in type_ranges:
+            tile_values[row, tile_types] += action_values[start:end]
+            is_valid[row, tile_types] = True
+
+    return np.where(is_valid, tile_values, np.nan)
+
+
+def plot_base_dataset_action_distribution() -> None:
+    """Plot the base dataset action distribution."""
+    logging.info("Plotting base dataset action distribution...")
+
+    # Load statistics.
+    df = pd.read_csv(config.BASE_DATASET_ACTION_DISTRIBUTION_PATH)
+    tile_ratios = _aggregate_tile_actions(df["population_ratio"].to_numpy())
+    labels = [action_type.title() for action_type in config.TILE_ACTION_RANGES]
+
+    # Initialize figure.
+    fig, ax = plt.subplots(figsize=(14, 4))
+
+    # Plot heatmap.
+    image = ax.imshow(tile_ratios, aspect="auto", cmap="viridis", norm=LogNorm())
+    fig.colorbar(image, ax=ax, label="Ratio")
+
+    # Plot boundary lines between suits and honors.
+    for boundary in [8.5, 17.5, 26.5]:
+        ax.axvline(x=boundary, color="white", linewidth=2)
+
+    # Configure axes.
+    ax.set_title("Base Dataset Tile Action Distribution")
+    ax.set_xlabel("Tile Type (Lowest Tile for Chi)")
+    ax.set_ylabel("Action Type")
+    ax.set_xticks(np.arange(len(config.TILE_TYPE_NAMES)))
+    ax.set_xticklabels(config.TILE_TYPE_NAMES)
+    ax.set_yticks(np.arange(len(labels)))
+    ax.set_yticklabels(labels)
+    ax.grid(False)
+
+    # Save plot.
+    fig.savefig(config.BASE_DATASET_ACTION_DISTRIBUTION_PLOT_PATH)
+    logging.info("Successfully saved base dataset action distribution plot to %s", config.BASE_DATASET_ACTION_DISTRIBUTION_PLOT_PATH)
+    plt.close(fig)
 
 
 def plot_base_dataset_category_distribution() -> None:
@@ -123,6 +174,7 @@ def run_visualizations() -> None:
     utils.setup_plot_style()
 
     # Execute each visualization generation.
+    plot_base_dataset_action_distribution()
     plot_base_dataset_category_distribution()
     plot_finetune_dataset_category_distribution()
     plot_finetune_dataset_stats()
