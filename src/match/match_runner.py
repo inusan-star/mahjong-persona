@@ -163,7 +163,7 @@ def _play_games(
                     np.stack([observation.action_mask()[: config.NUM_ACTIONS] > 0 for _, _, observation, _ in decisions]),
                 )
             )
-            cumulative_probs = np.cumsum(response_queue.get(), axis=1)
+            cumulative_probs = np.cumsum(response_queue.get(), axis=1, dtype=np.float64)
 
             for (i, player_id, _, legal_actions), probs in zip(decisions, cumulative_probs):
                 action_id = int(np.searchsorted(probs, rngs[i].random() * probs[-1], side="right"))
@@ -286,7 +286,17 @@ def run_matches(target: str, device: torch.device) -> None:
 
     with tqdm(total=len(tasks), desc=f"Running {target} match", unit="chunk") as progress:
         while exited_count < len(workers):
-            messages = [request_queue.get()]
+            try:
+                messages = [request_queue.get(timeout=config.MATCH_WORKER_CHECK_INTERVAL)]
+
+            except queue.Empty:
+                messages = []
+
+            # Stop when a worker exits abnormally.
+            exit_codes = [worker.exitcode for worker in workers if worker.exitcode not in [None, 0]]
+
+            if exit_codes:
+                raise RuntimeError(f"Workers exited abnormally with codes {exit_codes}.")
 
             while True:
                 try:

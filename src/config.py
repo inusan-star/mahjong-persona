@@ -265,6 +265,7 @@ EARLY_STOPPING_PATIENCE = 5
 MATCH_PLAYER_IDS = [f"player_{seat_index}" for seat_index in range(4)]
 MATCH_GAMES_PER_AGENT = 10_000
 MATCH_NUM_WORKERS = 24
+MATCH_WORKER_CHECK_INTERVAL = 60
 
 # ==================================================
 # Evaluation Settings.
