@@ -112,6 +112,10 @@ mahjong-persona/
 │   │       └── {base_opponent,league}_match_summary.json             # Game and agent counts of each match.
 │   ├── evaluation/
 │   │   └── imitation/
+│   │       ├── figures/                                              # [evaluation_visualizer.py]
+│   │       │   ├── imitation_model_comparison_plot.png               # Box plot of test perplexity of the base, other, and own models.
+│   │       │   ├── imitation_stylometry_accuracy_plot.png            # Line plot of stylometry accuracy over game counts.
+│   │       │   └── {full,lora}_imitation_cross_persona_perplexity_plot.png  # Heatmap of relative test perplexity of each model and persona.
 │   │       ├── summaries/                                            # [imitation_evaluator.py]
 │   │       │   └── imitation_summary.json                            # Tests of the fine-tuned models against the base and other models.
 │   │       └── tables/                                               # [imitation_evaluator.py]
@@ -161,7 +165,8 @@ mahjong-persona/
 │   │   ├── db_initializer.py      # Initialize the DuckDB schema.
 │   │   └── db_query.py            # SQL queries shared by scripts.
 │   ├── evaluation/
-│   │   └── imitation_evaluator.py # Evaluate the action imitation.
+│   │   ├── evaluation_visualizer.py  # Generate evaluation visualizations.
+│   │   └── imitation_evaluator.py    # Evaluate the action imitation.
 │   ├── match/
 │   │   └── match_runner.py        # Run matches between the base and fine-tuned models.
 │   ├── model/
@@ -385,4 +390,12 @@ Evaluate the base and fine-tuned models on the test splits of all personas.
 
 ```bash
 python src/evaluation/imitation_evaluator.py --device cuda:0
+```
+
+### 2. Generate Evaluation Visualizations
+
+Generate visualization plots for each evaluation target.
+
+```bash
+python src/evaluation/evaluation_visualizer.py --target imitation
 ```
