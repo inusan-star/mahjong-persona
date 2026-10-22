@@ -2,16 +2,15 @@ import argparse
 import json
 import logging
 from pathlib import Path
-from typing import Any, cast
 
 import numpy as np
 import pandas as pd
-from scipy import stats
 import torch
 import torch.nn.functional as F
 from tqdm.rich import tqdm
 
 import src.config as config
+from src.evaluation.statistics_utils import adjust_holm, bootstrap_ci, wilcoxon_test
 from src.model.dataset_loader import DatasetLoader
 from src.model.policy_network import load_policy_network, PolicyNetwork
 import src.utils as utils
@@ -108,29 +107,6 @@ def _load_game_losses(device: torch.device) -> pd.DataFrame:
     return pd.read_parquet(config.IMITATION_GAME_LOSSES_PATH)
 
 
-def _test_wilcoxon(differences: np.ndarray) -> dict:
-    """Test paired differences by the Wilcoxon signed-rank test."""
-    differences = differences[~np.isnan(differences)]
-
-    # Treat no difference as no evidence.
-    if not np.any(differences != 0):
-        return {"statistic": float("nan"), "p_value": 1.0}
-
-    result = cast(Any, stats.wilcoxon(differences))
-
-    return {"statistic": float(result.statistic), "p_value": float(result.pvalue)}
-
-
-def _adjust_holm(p_values: list[float]) -> list[float]:
-    """Adjust p-values by the Holm method."""
-    order = np.argsort(p_values)
-    adjusted = np.maximum.accumulate((len(p_values) - np.arange(len(p_values))) * np.asarray(p_values)[order])
-    holm_p_values = np.empty(len(p_values))
-    holm_p_values[order] = np.minimum(adjusted, 1.0)
-
-    return holm_p_values.tolist()
-
-
 def _calculate_persona_stats(stats_frames: dict[str, pd.DataFrame]) -> pd.DataFrame:
     """Combine the test accuracy and perplexity of each persona."""
     df_first = next(iter(stats_frames.values()))
@@ -165,12 +141,12 @@ def _calculate_category_accuracy(category_frames: dict[str, pd.DataFrame]) -> pd
     for method, df_method in category_frames.items():
         persona_groups = dict(tuple(df_method.groupby("action_category")))
         df[f"{method}_p_value"] = [
-            _test_wilcoxon((persona_groups[category]["test_accuracy"] - persona_groups[category]["base_test_accuracy"]).to_numpy())["p_value"]
+            wilcoxon_test((persona_groups[category]["test_accuracy"] - persona_groups[category]["base_test_accuracy"]).to_numpy())["p_value"]
             for category in categories
         ]
         p_value_cols.append(f"{method}_p_value")
 
-    holm_p_values = np.reshape(_adjust_holm(df[p_value_cols].to_numpy().ravel(order="F").tolist()), (len(p_value_cols), -1))
+    holm_p_values = np.reshape(adjust_holm(df[p_value_cols].to_numpy().ravel(order="F").tolist()), (len(p_value_cols), -1))
 
     for col, values in zip(p_value_cols, holm_p_values):
         df[col.replace("p_value", "holm_p_value")] = values
@@ -235,19 +211,16 @@ def _calculate_stylometry_accuracy(df_games: pd.DataFrame, persona_ids: list[str
                 correct_ratios[game_count].append(float((group_losses.argmin(axis=1) == persona_index).mean()))
 
         # Calculate 95% confidence intervals by resampling personas.
-        rng = np.random.default_rng(config.RANDOM_SEED)
-        resample_indices = rng.integers(0, len(persona_ids), (config.BOOTSTRAP_RESAMPLES, len(persona_ids)))
-
         for game_count, ratios in correct_ratios.items():
             ratio_array = np.asarray(ratios)
-            ci_lower, ci_upper = np.percentile(ratio_array[resample_indices].mean(axis=1), [2.5, 97.5])
+            ci_lower, ci_upper = bootstrap_ci(lambda indices: ratio_array[indices].mean(axis=1), len(ratio_array))
             rows.append(
                 {
                     "method": method,
                     "game_count": game_count,
                     "accuracy": float(ratio_array.mean()),
-                    "ci_lower": float(ci_lower),
-                    "ci_upper": float(ci_upper),
+                    "ci_lower": ci_lower,
+                    "ci_upper": ci_upper,
                 }
             )
 
@@ -284,13 +257,13 @@ def run_evaluation(device: torch.device) -> None:
             "improved_persona_count": int(
                 (sign * (df_persona_stats[f"{method}_test_{metric}"] - df_persona_stats[f"base_test_{metric}"]).to_numpy() > 0).sum()
             ),
-            **_test_wilcoxon((df_persona_stats[f"{method}_test_{metric}"] - df_persona_stats[f"base_test_{metric}"]).to_numpy()),
+            **wilcoxon_test((df_persona_stats[f"{method}_test_{metric}"] - df_persona_stats[f"base_test_{metric}"]).to_numpy()),
         }
         for metric, sign in [("accuracy", 1), ("perplexity", -1)]
         for method in config.FINETUNE_METHODS_MAPPING
     }
 
-    for comparison, holm_p_value in zip(base_comparisons.values(), _adjust_holm([comparison["p_value"] for comparison in base_comparisons.values()])):
+    for comparison, holm_p_value in zip(base_comparisons.values(), adjust_holm([comparison["p_value"] for comparison in base_comparisons.values()])):
         comparison["holm_p_value"] = holm_p_value
 
     # Test the own and other persona models.
@@ -299,14 +272,14 @@ def run_evaluation(device: torch.device) -> None:
             f"{reference}_mean": float(df_method[f"{reference}_perplexity"].mean()),
             f"{name}_mean": float(df_method[f"{name}_perplexity"].mean()),
             "lower_persona_count": int((df_method[f"{name}_perplexity"] < df_method[f"{reference}_perplexity"]).sum()),
-            **_test_wilcoxon((df_method[f"{name}_perplexity"] - df_method[f"{reference}_perplexity"]).to_numpy()),
+            **wilcoxon_test((df_method[f"{name}_perplexity"] - df_method[f"{reference}_perplexity"]).to_numpy()),
         }
         for method, df_method in df_model_comparison.groupby("method", sort=False)
         for name, reference in [("own", "other"), ("other", "base")]
     }
 
     for comparison, holm_p_value in zip(
-        model_comparisons.values(), _adjust_holm([comparison["p_value"] for comparison in model_comparisons.values()])
+        model_comparisons.values(), adjust_holm([comparison["p_value"] for comparison in model_comparisons.values()])
     ):
         comparison["holm_p_value"] = holm_p_value
 

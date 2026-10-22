@@ -166,7 +166,8 @@ mahjong-persona/
 │   │   └── db_query.py            # SQL queries shared by scripts.
 │   ├── evaluation/
 │   │   ├── evaluation_visualizer.py  # Generate evaluation visualizations.
-│   │   └── imitation_evaluator.py    # Evaluate the action imitation.
+│   │   ├── imitation_evaluator.py    # Evaluate the action imitation.
+│   │   └── statistics_utils.py       # Statistical utilities shared by evaluations.
 │   ├── match/
 │   │   └── match_runner.py        # Run matches between the base and fine-tuned models.
 │   ├── model/

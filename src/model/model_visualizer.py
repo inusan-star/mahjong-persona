@@ -10,21 +10,8 @@ import numpy as np
 import pandas as pd
 
 import src.config as config
+from src.data.dataset_visualizer import aggregate_tile_actions
 import src.utils as utils
-
-
-def _aggregate_tile_actions(action_values: np.ndarray) -> np.ndarray:
-    """Aggregate values of tile actions into action types and tile types."""
-    tile_values = np.zeros((len(config.TILE_ACTION_RANGES), len(config.TILE_TYPE_NAMES)))
-    is_valid = np.zeros(tile_values.shape, dtype=bool)
-
-    # Merge red fives into their tile types.
-    for row, type_ranges in enumerate(config.TILE_ACTION_RANGES.values()):
-        for start, end, tile_types in type_ranges:
-            tile_values[row, tile_types] += action_values[start:end]
-            is_valid[row, tile_types] = True
-
-    return np.where(is_valid, tile_values, np.nan)
 
 
 def _calculate_pooled_accuracy(df: pd.DataFrame, accuracy_col: str) -> pd.Series:
@@ -138,8 +125,8 @@ def plot_base_training_action_accuracy() -> None:
     df = pd.read_csv(config.BASE_TRAINING_ACTION_ACCURACY_PATH)
 
     # Calculate test accuracy of each tile action.
-    test_counts = _aggregate_tile_actions(df["test_count"].to_numpy(dtype=float))
-    correct_counts = _aggregate_tile_actions((df["test_accuracy"] * df["test_count"]).fillna(0).to_numpy())
+    test_counts = aggregate_tile_actions(df["test_count"].to_numpy(dtype=float))
+    correct_counts = aggregate_tile_actions((df["test_accuracy"] * df["test_count"]).fillna(0).to_numpy())
     tile_accuracies = correct_counts / np.where(test_counts > 0, test_counts, np.nan)
     labels = [action_type.title() for action_type in config.TILE_ACTION_RANGES]
 

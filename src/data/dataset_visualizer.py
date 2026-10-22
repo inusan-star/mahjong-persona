@@ -9,7 +9,7 @@ import src.config as config
 import src.utils as utils
 
 
-def _aggregate_tile_actions(action_values: np.ndarray) -> np.ndarray:
+def aggregate_tile_actions(action_values: np.ndarray) -> np.ndarray:
     """Aggregate values of tile actions into action types and tile types."""
     tile_values = np.zeros((len(config.TILE_ACTION_RANGES), len(config.TILE_TYPE_NAMES)))
     is_valid = np.zeros(tile_values.shape, dtype=bool)
@@ -29,7 +29,7 @@ def plot_base_dataset_action_distribution() -> None:
 
     # Load statistics.
     df = pd.read_csv(config.BASE_DATASET_ACTION_DISTRIBUTION_PATH)
-    tile_ratios = _aggregate_tile_actions(df["population_ratio"].to_numpy())
+    tile_ratios = aggregate_tile_actions(df["population_ratio"].to_numpy())
     labels = [action_type.title() for action_type in config.TILE_ACTION_RANGES]
 
     # Initialize figure.
