@@ -40,7 +40,7 @@ def _is_target_rule(game_type: int) -> bool:
     )
 
 
-def _extract_round_events(events: list[dict]) -> tuple[dict[int, bool], dict[int, bool]]:
+def extract_round_events(events: list[dict]) -> tuple[dict[int, bool], dict[int, bool]]:
     """Extract call and riichi events for each player."""
     did_call = {0: False, 1: False, 2: False, 3: False}
     did_riichi = {0: False, 1: False, 2: False, 3: False}
@@ -63,7 +63,7 @@ def _extract_round_events(events: list[dict]) -> tuple[dict[int, bool], dict[int
     return did_call, did_riichi
 
 
-def _extract_round_terminal(
+def extract_round_terminal(
     wins: list[dict],
 ) -> tuple[dict[int, bool], dict[int, int], dict[int, bool], dict[int, int]]:
     """Extract win and deal-in statistics for each player."""
@@ -88,7 +88,7 @@ def _extract_round_terminal(
     return is_win, win_score, is_deal_in, deal_in_score
 
 
-def _parse_ranks(scores: list[int]) -> list[int]:
+def parse_ranks(scores: list[int]) -> list[int]:
     """Calculate ranks from scores."""
     score_with_seats = []
 
@@ -155,8 +155,8 @@ def _process_single_json(json_path: Path) -> Optional[dict]:
         last_round_data = round_data
 
         # Extract round features.
-        did_call, did_riichi = _extract_round_events(public_observation.get("events", []))
-        is_win, win_score, is_deal_in, deal_in_score = _extract_round_terminal(round_terminal.get("wins", []))
+        did_call, did_riichi = extract_round_events(public_observation.get("events", []))
+        is_win, win_score, is_deal_in, deal_in_score = extract_round_terminal(round_terminal.get("wins", []))
 
         for i in range(4):
             stat_rows.append(
@@ -177,7 +177,7 @@ def _process_single_json(json_path: Path) -> Optional[dict]:
     # Extract final game results.
     if last_round_data and player_names:
         final_scores = last_round_data.get("roundTerminal", {}).get("finalScore", {}).get("tens", [0, 0, 0, 0])
-        ranks = _parse_ranks(final_scores)
+        ranks = parse_ranks(final_scores)
 
         for i in range(4):
             result_rows.append(

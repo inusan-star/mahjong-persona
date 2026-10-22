@@ -39,7 +39,8 @@ mahjong-persona/
 │   │       ├── metadata.json                           # Shapes and shard sizes of each persona and split.
 │   │       └── split_games.parquet                     # Split games and seats of each persona.
 │   ├── db/
-│   │   └── mahjong.duckdb                              # [db_initializer.py, data_ingestor.py] DuckDB database of games, game_results, and round_player_stats.
+│   │   ├── mahjong.duckdb                              # [db_initializer.py, data_ingestor.py] DuckDB database of games, game_results, and round_player_stats.
+│   │   └── matches.duckdb                              # [match_ingestor.py] DuckDB database of the measured seats of each match.
 │   ├── json_logs/{YYYY}/                               # [mjlog_converter.py] JSON logs converted from .mjlog files.
 │   ├── matches/
 │   │   ├── base_opponent/                              # [match_runner.py --target base_opponent]
@@ -169,6 +170,7 @@ mahjong-persona/
 │   │   ├── imitation_evaluator.py    # Evaluate the action imitation.
 │   │   └── statistics_utils.py       # Statistical utilities shared by evaluations.
 │   ├── match/
+│   │   ├── match_ingestor.py      # Ingest match logs into DuckDB.
 │   │   └── match_runner.py        # Run matches between the base and fine-tuned models.
 │   ├── model/
 │   │   ├── dataset_loader.py      # Load dataset shards onto the GPU.
@@ -381,6 +383,15 @@ Run the base opponent match (each agent with three base agents) and the league m
 ```bash
 python src/match/match_runner.py --target base_opponent --device cuda:0
 python src/match/match_runner.py --target league --device cuda:0
+```
+
+### 2. Ingest Match Logs into Database
+
+Ingest the measured seats of each match into `data/db/matches.duckdb` with the same schema as the real data.
+
+```bash
+python src/match/match_ingestor.py --target base_opponent
+python src/match/match_ingestor.py --target league
 ```
 
 ## Evaluation

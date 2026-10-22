@@ -26,6 +26,7 @@ MATCHES_DIR = DATA_DIR / "matches"
 # Data Files
 MJLOG_LIST_PATH = META_DIR / "mjlog_list_{year}.txt"
 MAHJONG_DB_PATH = DB_DIR / "mahjong.duckdb"
+MATCHES_DB_PATH = DB_DIR / "matches.duckdb"
 PROCESS_METRICS_PATH = ARTIFACTS_DIR / "process_metrics.parquet"
 SCALER_PATH = ARTIFACTS_DIR / "scaler.pkl"
 PCA_MODEL_PATH = ARTIFACTS_DIR / "pca_model.pkl"
