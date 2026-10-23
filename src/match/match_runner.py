@@ -256,7 +256,9 @@ def run_matches(target: str, device: torch.device) -> None:
     df_schedule = _load_schedule(target, persona_ids)
     tasks = _create_tasks(target, df_schedule, model_indices)
 
-    for method in ["base"] + list(config.FINETUNE_METHODS_MAPPING):
+    methods = ["base"] + list(config.FINETUNE_METHODS_MAPPING) if target == "base_opponent" else list(config.FINETUNE_METHODS_MAPPING)
+
+    for method in methods:
         (config.MATCHES_DIR / target / method).mkdir(parents=True, exist_ok=True)
 
     logging.info("Found %d unfinished chunks.", len(tasks))
