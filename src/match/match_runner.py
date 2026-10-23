@@ -193,6 +193,7 @@ def _run_worker(worker_index: int, task_queue: Any, request_queue: Any, response
 
         chunk_path, games = task
         lines = _play_games(games, worker_index, encoder, request_queue, response_queue)
+        request_queue.put(("chunk", worker_index))
 
         # Save the chunk atomically.
         temp_path = chunk_path.with_name(f"{chunk_path.name}.tmp")
@@ -201,7 +202,6 @@ def _run_worker(worker_index: int, task_queue: Any, request_queue: Any, response
             f.write("\n".join(lines) + "\n")
 
         temp_path.rename(chunk_path)
-        request_queue.put(("chunk", worker_index))
 
     request_queue.put(("exit", worker_index))
 
@@ -283,6 +283,8 @@ def run_matches(target: str, device: torch.device) -> None:
 
     # Respond to the requests until all workers exit.
     exited_count = 0
+    playing_workers: set[int] = set()
+    requests: list[tuple] = []
 
     with tqdm(total=len(tasks), desc=f"Running {target} match", unit="chunk") as progress:
         while exited_count < len(workers):
@@ -305,12 +307,22 @@ def run_matches(target: str, device: torch.device) -> None:
                 except queue.Empty:
                     break
 
-            requests = [message for message in messages if message[0] == "request"]
-            progress.update(sum(message[0] == "chunk" for message in messages))
-            exited_count += sum(message[0] == "exit" for message in messages)
+            for message in messages:
+                if message[0] == "request":
+                    requests.append(message)
+                    playing_workers.add(message[1])
 
-            if requests:
+                elif message[0] == "chunk":
+                    playing_workers.discard(message[1])
+                    progress.update(1)
+
+                else:
+                    exited_count += 1
+
+            # Respond at once when all playing workers are waiting.
+            if requests and len(requests) == len(playing_workers):
                 _respond(requests, models, metadata["state_shape"], response_queues, device)
+                requests = []
 
     for worker in workers:
         worker.join()
