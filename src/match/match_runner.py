@@ -207,31 +207,73 @@ def _run_worker(worker_index: int, task_queue: Any, request_queue: Any, response
     request_queue.put(("exit", worker_index))
 
 
+def _predict(model: PolicyNetwork, graphs: dict, states: torch.Tensor, legal_actions: torch.Tensor) -> torch.Tensor:
+    """Predict logits with a CUDA graph of the padded batch size."""
+    batch_size = -(-len(states) // config.MATCH_GRAPH_BATCH_STEP) * config.MATCH_GRAPH_BATCH_STEP
+
+    # Predict large batches without graphs.
+    if batch_size > config.MATCH_GRAPH_MAX_BATCH_SIZE:
+        with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
+            return model(states, legal_actions)
+
+    # Share the inputs and memory pool among the graphs of each batch size.
+    if batch_size not in graphs:
+        graphs[batch_size] = (
+            torch.zeros((batch_size, *states.shape[1:]), dtype=states.dtype, device=states.device),
+            torch.zeros((batch_size, legal_actions.shape[1]), dtype=legal_actions.dtype, device=states.device),
+            torch.cuda.graph_pool_handle(),
+            {},
+        )
+
+    static_states, static_legal_actions, pool, model_graphs = graphs[batch_size]
+
+    # Capture the graph after a warmup on a side stream.
+    if model not in model_graphs:
+        stream = torch.cuda.Stream()
+        stream.wait_stream(torch.cuda.current_stream())
+
+        with torch.cuda.stream(stream), torch.autocast(device_type="cuda", dtype=torch.bfloat16):
+            model(static_states, static_legal_actions)
+
+        torch.cuda.current_stream().wait_stream(stream)
+        graph = torch.cuda.CUDAGraph()
+
+        with torch.cuda.graph(graph, pool=pool), torch.autocast(device_type="cuda", dtype=torch.bfloat16):
+            model_graphs[model] = (graph, model(static_states, static_legal_actions))
+
+    graph, static_logits = model_graphs[model]
+    static_states[: len(states)] = states
+    static_legal_actions[: len(states)] = legal_actions
+    graph.replay()
+
+    return static_logits[: len(states)]
+
+
 @torch.inference_mode()
-def _respond(requests: list[tuple], models: list[PolicyNetwork], state_shape: list[int], response_queues: list[Any], device: torch.device) -> None:
+def _respond(
+    requests: list[tuple], models: list[PolicyNetwork], graphs: dict, state_shape: list[int], response_queues: list[Any], device: torch.device
+) -> None:
     """Predict action probabilities of the requested decisions."""
     model_indices = np.concatenate([request[2] for request in requests])
-    packed_states = torch.from_numpy(np.concatenate([request[3] for request in requests])).to(device)
-    legal_actions = torch.from_numpy(np.concatenate([request[4] for request in requests])).to(device)
+    order = np.argsort(model_indices, kind="stable")
+    packed_states = torch.from_numpy(np.concatenate([request[3] for request in requests])[order]).to(device)
+    legal_actions = torch.from_numpy(np.concatenate([request[4] for request in requests])[order]).to(device)
 
     # Unpack the packed bits.
     bit_masks = torch.tensor([1 << (7 - i) for i in range(8)], dtype=torch.uint8, device=device)
     bits = (packed_states.unsqueeze(-1) & bit_masks) != 0
     states = bits.reshape(len(bits), -1)[:, : math.prod(state_shape)].reshape(-1, *state_shape)
 
-    # Predict with the model of each decision.
+    # Predict with the model of each contiguous group of decisions.
     probs = torch.empty(legal_actions.shape, device=device)
 
-    for model_index in np.unique(model_indices):
-        rows = torch.from_numpy(np.flatnonzero(model_indices == model_index)).to(device)
+    for model_index, start, count in zip(*np.unique(model_indices[order], return_index=True, return_counts=True)):
+        logits = _predict(models[model_index], graphs, states[start : start + count], legal_actions[start : start + count])
+        probs[start : start + count] = torch.softmax(logits.float(), dim=1)
 
-        with torch.autocast(device_type="cuda", dtype=torch.bfloat16):
-            logits = models[model_index](states[rows], legal_actions[rows])
-
-        probs[rows] = torch.softmax(logits.float(), dim=1)
-
-    # Return the probabilities to each worker.
-    probs_array = probs.cpu().numpy()
+    # Return the probabilities to each worker in the request order.
+    probs_array = np.empty(probs.shape, dtype=np.float32)
+    probs_array[order] = probs.cpu().numpy()
     start = 0
 
     for request in requests:
@@ -245,7 +287,8 @@ def run_matches(target: str, device: torch.device) -> None:
     metadata = json.loads(config.FINETUNE_DATASET_METADATA_PATH.read_text(encoding="utf-8"))
     persona_ids = list(metadata["personas"].keys())
 
-    # Load all models.
+    # Load all models on the device.
+    torch.cuda.set_device(device)
     agents = ["base"] + [f"{method}/{persona_id}" for method in config.FINETUNE_METHODS_MAPPING for persona_id in persona_ids]
     models = [
         load_policy_network(metadata["state_shape"], device, *(agent.split("/") if agent != "base" else []))
@@ -289,6 +332,7 @@ def run_matches(target: str, device: torch.device) -> None:
     exited_count = 0
     playing_workers: set[int] = set()
     requests: list[tuple] = []
+    graphs: dict = {}
 
     with tqdm(total=len(tasks), desc=f"Running {target} match", unit="chunk") as progress:
         while exited_count < len(workers):
@@ -325,7 +369,7 @@ def run_matches(target: str, device: torch.device) -> None:
 
             # Respond at once when all playing workers are waiting.
             if requests and len(requests) == len(playing_workers):
-                _respond(requests, models, metadata["state_shape"], response_queues, device)
+                _respond(requests, models, graphs, metadata["state_shape"], response_queues, device)
                 requests = []
 
     for worker in workers:

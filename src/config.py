@@ -273,6 +273,8 @@ MATCH_PLAYER_IDS = [f"player_{seat_index}" for seat_index in range(4)]
 MATCH_GAMES_PER_AGENT = 10_000
 MATCH_NUM_WORKERS = 24
 MATCH_WORKER_CHECK_INTERVAL = 60
+MATCH_GRAPH_BATCH_STEP = 16
+MATCH_GRAPH_MAX_BATCH_SIZE = 256
 
 # ==================================================
 # Evaluation Settings.
