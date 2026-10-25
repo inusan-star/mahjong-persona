@@ -4,6 +4,7 @@ import json
 import logging
 import math
 import multiprocessing as mp
+import os
 from pathlib import Path
 import queue
 from typing import Any
@@ -263,7 +264,8 @@ def run_matches(target: str, device: torch.device) -> None:
 
     logging.info("Found %d unfinished chunks.", len(tasks))
 
-    # Start workers.
+    # Start workers without the terminal input.
+    os.dup2(os.open(os.devnull, os.O_RDONLY), 0)
     context = mp.get_context("spawn")
     task_queue = context.Queue()
     request_queue = context.Queue()
