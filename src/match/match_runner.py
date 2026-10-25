@@ -7,6 +7,7 @@ import multiprocessing as mp
 import os
 from pathlib import Path
 import queue
+import time
 from typing import Any
 
 import mjx
@@ -284,6 +285,7 @@ def _respond(
 def run_matches(target: str, device: torch.device) -> None:
     """Run the matches of the target."""
     logging.info("Starting %s match...", target)
+    start_time = time.time()
     metadata = json.loads(config.FINETUNE_DATASET_METADATA_PATH.read_text(encoding="utf-8"))
     persona_ids = list(metadata["personas"].keys())
 
@@ -300,10 +302,8 @@ def run_matches(target: str, device: torch.device) -> None:
     df_schedule = _load_schedule(target, persona_ids)
     tasks = _create_tasks(target, df_schedule, model_indices)
 
-    methods = ["base"] + list(config.FINETUNE_METHODS_MAPPING) if target == "base_opponent" else list(config.FINETUNE_METHODS_MAPPING)
-
-    for method in methods:
-        (config.MATCHES_DIR / target / method).mkdir(parents=True, exist_ok=True)
+    for chunk_path, _ in tasks:
+        chunk_path.parent.mkdir(parents=True, exist_ok=True)
 
     logging.info("Found %d unfinished chunks.", len(tasks))
 
@@ -334,7 +334,7 @@ def run_matches(target: str, device: torch.device) -> None:
     requests: list[tuple] = []
     graphs: dict = {}
 
-    with tqdm(total=len(tasks), desc=f"Running {target} match", unit="chunk") as progress:
+    with tqdm(total=len(tasks), desc=f"Running {target} match", unit="chunk", options={"speed_estimate_period": 60 * 60}) as progress:
         while exited_count < len(workers):
             try:
                 messages = [request_queue.get(timeout=config.MATCH_WORKER_CHECK_INTERVAL)]
@@ -367,8 +367,8 @@ def run_matches(target: str, device: torch.device) -> None:
                 else:
                     exited_count += 1
 
-            # Respond at once when all playing workers are waiting.
-            if requests and len(requests) == len(playing_workers):
+            # Respond at once in base opponent matches, or when all workers wait.
+            if requests and (target == "base_opponent" or len(requests) == len(playing_workers)):
                 _respond(requests, models, graphs, metadata["state_shape"], response_queues, device)
                 requests = []
 
@@ -385,6 +385,8 @@ def run_matches(target: str, device: torch.device) -> None:
         "games_per_agent": config.MATCH_GAMES_PER_AGENT,
         "agent_count": len(agents) if target == "base_opponent" else (len(persona_ids) + 1) * league_count,
         "worker_count": config.MATCH_NUM_WORKERS,
+        "gpu_name": torch.cuda.get_device_name(device),
+        "match_seconds": time.time() - start_time,
     }
     summary_path.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     logging.info("Successfully saved %s match summary to %s", target, summary_path)

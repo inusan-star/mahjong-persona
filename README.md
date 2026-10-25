@@ -110,7 +110,7 @@ mahjong-persona/
 │   │       └── finetune_dataset_stats.csv                            # Split sizes and distribution deviations of each persona.
 │   ├── match/
 │   │   └── summaries/                                                # [match_runner.py]
-│   │       └── {base_opponent,league}_match_summary.json             # Game and agent counts of each match.
+│   │       └── {base_opponent,league}_match_summary.json             # Game and agent counts, GPU, and time of each match.
 │   ├── evaluation/
 │   │   └── imitation/
 │   │       ├── figures/                                              # [evaluation_visualizer.py]
