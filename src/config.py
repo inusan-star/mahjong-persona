@@ -67,6 +67,10 @@ RESULTS_IMITATION_DIR = RESULTS_EVALUATION_DIR / "imitation"
 RESULTS_IMITATION_SUMMARIES_DIR = RESULTS_IMITATION_DIR / "summaries"
 RESULTS_IMITATION_TABLES_DIR = RESULTS_IMITATION_DIR / "tables"
 RESULTS_IMITATION_FIGURES_DIR = RESULTS_IMITATION_DIR / "figures"
+RESULTS_REPRODUCTION_DIR = RESULTS_EVALUATION_DIR / "reproduction"
+RESULTS_REPRODUCTION_SUMMARIES_DIR = RESULTS_REPRODUCTION_DIR / "summaries"
+RESULTS_REPRODUCTION_TABLES_DIR = RESULTS_REPRODUCTION_DIR / "tables"
+RESULTS_REPRODUCTION_FIGURES_DIR = RESULTS_REPRODUCTION_DIR / "figures"
 
 # Analysis Summaries
 PROCESS_METRICS_SUMMARY_PATH = RESULTS_ANALYSIS_SUMMARIES_DIR / "process_metrics_summary.json"
@@ -164,6 +168,23 @@ IMITATION_STYLOMETRY_ACCURACY_PATH = RESULTS_IMITATION_TABLES_DIR / "imitation_s
 IMITATION_CROSS_PERSONA_PERPLEXITY_PLOT_PATH = RESULTS_IMITATION_FIGURES_DIR / "{method}_imitation_cross_persona_perplexity_plot.png"
 IMITATION_MODEL_COMPARISON_PLOT_PATH = RESULTS_IMITATION_FIGURES_DIR / "imitation_model_comparison_plot.png"
 IMITATION_STYLOMETRY_ACCURACY_PLOT_PATH = RESULTS_IMITATION_FIGURES_DIR / "imitation_stylometry_accuracy_plot.png"
+
+# Reproduction Summaries
+REPRODUCTION_SUMMARY_PATH = RESULTS_REPRODUCTION_SUMMARIES_DIR / "reproduction_summary.json"
+
+# Reproduction Tables
+REPRODUCTION_HUMAN_METRICS_PATH = RESULTS_REPRODUCTION_TABLES_DIR / "reproduction_human_metrics.csv"
+REPRODUCTION_AGENT_METRICS_PATH = RESULTS_REPRODUCTION_TABLES_DIR / "reproduction_agent_metrics.csv"
+REPRODUCTION_METRIC_STATS_PATH = RESULTS_REPRODUCTION_TABLES_DIR / "reproduction_metric_stats.csv"
+REPRODUCTION_STYLE_DISTANCE_PATH = RESULTS_REPRODUCTION_TABLES_DIR / "reproduction_style_distance.csv"
+REPRODUCTION_CLUSTER_AGREEMENT_PATH = RESULTS_REPRODUCTION_TABLES_DIR / "reproduction_cluster_agreement.csv"
+
+# Reproduction Figures
+REPRODUCTION_METRIC_SCATTER_PLOT_PATH = RESULTS_REPRODUCTION_FIGURES_DIR / "{match}_{method}_reproduction_metric_scatter_plot.png"
+REPRODUCTION_STYLE_SPACE_PLOT_PATH = RESULTS_REPRODUCTION_FIGURES_DIR / "{match}_{method}_reproduction_style_space_plot.png"
+REPRODUCTION_SPREAD_RATIO_PLOT_PATH = RESULTS_REPRODUCTION_FIGURES_DIR / "reproduction_spread_ratio_plot.png"
+REPRODUCTION_STYLE_DISTANCE_PLOT_PATH = RESULTS_REPRODUCTION_FIGURES_DIR / "reproduction_style_distance_plot.png"
+REPRODUCTION_CLUSTER_AGREEMENT_PLOT_PATH = RESULTS_REPRODUCTION_FIGURES_DIR / "reproduction_cluster_agreement_plot.png"
 
 # ==================================================
 # Execution Settings.
@@ -269,6 +290,10 @@ EARLY_STOPPING_PATIENCE = 5
 # ==================================================
 # Match Settings.
 # ==================================================
+MATCH_TARGETS_MAPPING = {
+    "base_opponent": "Base-opponent Match",
+    "league": "League Match",
+}
 MATCH_PLAYER_IDS = [f"player_{seat_index}" for seat_index in range(4)]
 MATCH_GAMES_PER_AGENT = 10_000
 MATCH_NUM_WORKERS = 24

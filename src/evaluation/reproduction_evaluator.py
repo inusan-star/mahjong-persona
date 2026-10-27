@@ -1,0 +1,268 @@
+import json
+import logging
+import pickle
+from typing import Iterator
+
+import duckdb
+import numpy as np
+import pandas as pd
+
+from src.analysis.metrics_calculator import calculate_process_metrics
+import src.config as config
+import src.db.db_query as query
+from src.evaluation.statistics_utils import adjust_holm, bootstrap_ci, spearman_test, wilcoxon_test
+import src.utils as utils
+
+
+def _project_styles(df_metrics: pd.DataFrame) -> pd.DataFrame:
+    """Project process metrics into the style space."""
+    with open(config.SCALER_PATH, "rb") as model_file:
+        scaler = pickle.load(model_file)
+
+    with open(config.PCA_MODEL_PATH, "rb") as model_file:
+        pca = pickle.load(model_file)
+
+    with open(config.GMM_MODEL_PATH, "rb") as model_file:
+        gmm = pickle.load(model_file)
+
+    pca_features = pca.transform(scaler.transform(df_metrics[config.PROCESS_METRICS_COLS].to_numpy()))
+
+    return df_metrics.assign(pc_1=pca_features[:, 0], pc_2=pca_features[:, 1], cluster_id=gmm.predict(pca_features))
+
+
+def _load_human_metrics(persona_ids: list[str], player_names: list[str]) -> pd.DataFrame:
+    """Load the actual metrics of the personas and the base population."""
+    df_targets = pd.read_csv(config.TARGET_PERSONAS_PATH).set_index("player_name")
+    df_personas = pd.read_parquet(config.PROCESS_METRICS_PATH).set_index("player_name").loc[player_names].reset_index()
+    df_personas.insert(0, "persona_id", persona_ids)
+    df_personas.insert(2, "selection_category", df_targets.loc[player_names, "selection_category"].to_numpy())
+
+    # Sum the statistics of all seats in the base population games.
+    conn = duckdb.connect(str(config.MAHJONG_DB_PATH), read_only=True)
+
+    try:
+        conn.register("population_games", pd.read_parquet(config.BASE_SPLIT_GAMES_PATH, columns=["game_id"]))
+        df_raw = query.fetch_population_raw_stats(conn)
+
+    finally:
+        conn.close()
+
+    df_population = calculate_process_metrics(df_raw.assign(player_name="population"))
+    df_population.insert(0, "persona_id", "population")
+
+    return _project_styles(pd.concat([df_personas, df_population], ignore_index=True))
+
+
+def _load_agent_metrics(persona_ids: list[str]) -> pd.DataFrame:
+    """Load the metrics of the agents in each match and method."""
+    conn = duckdb.connect(str(config.MATCHES_DB_PATH), read_only=True)
+
+    try:
+        df_raw = query.fetch_player_raw_stats(conn, is_ai=True)
+
+    finally:
+        conn.close()
+
+    df_metrics = calculate_process_metrics(df_raw).set_index("player_name")
+    frames = []
+
+    # Select the persona agents and the base agent of each condition.
+    for match in config.MATCH_TARGETS_MAPPING:
+        for method in config.FINETUNE_METHODS_MAPPING:
+            match_name = match if match == "base_opponent" else f"{match}_{method}"
+            prefix = f"{method}/" if match == "base_opponent" else ""
+            player_names = [f"{match_name}:{prefix}{persona_id}" for persona_id in persona_ids] + [f"{match_name}:base"]
+            df_condition = df_metrics.loc[player_names].reset_index()
+            df_condition.insert(0, "match", match)
+            df_condition.insert(1, "method", method)
+            df_condition.insert(2, "persona_id", persona_ids + ["base"])
+            frames.append(df_condition)
+
+    return _project_styles(pd.concat(frames, ignore_index=True))
+
+
+def _iterate_conditions(df: pd.DataFrame) -> Iterator[tuple[str, str, pd.DataFrame]]:
+    """Iterate the rows of each match and method."""
+    for match in config.MATCH_TARGETS_MAPPING:
+        for method in config.FINETUNE_METHODS_MAPPING:
+            yield match, method, df.loc[(df["match"] == match) & (df["method"] == method)]
+
+
+def _calculate_metric_stats(df_personas: pd.DataFrame, df_agents: pd.DataFrame) -> pd.DataFrame:
+    """Calculate the rank correlation and spread ratio of each metric."""
+    rows = []
+
+    for match, method, df_condition in _iterate_conditions(df_agents):
+        df_condition = df_condition.set_index("persona_id").loc[df_personas.index]
+
+        for metric in config.PROCESS_METRICS_COLS + ["pc_1", "pc_2"]:
+            human_values = df_personas[metric].to_numpy(dtype=float)
+            agent_values = df_condition[metric].to_numpy(dtype=float)
+            correlation = spearman_test(human_values, agent_values)
+
+            # Calculate 95% confidence intervals of the spread ratio by resampling personas.
+            ci_lower, ci_upper = bootstrap_ci(
+                lambda indices: agent_values[indices].std(axis=1, ddof=1) / human_values[indices].std(axis=1, ddof=1), len(human_values)
+            )
+
+            rows.append(
+                {
+                    "match": match,
+                    "method": method,
+                    "metric": metric,
+                    "spearman_correlation": correlation["correlation"],
+                    "p_value": correlation["p_value"],
+                    "spread_ratio": float(agent_values.std(ddof=1) / human_values.std(ddof=1)),
+                    "ci_lower": ci_lower,
+                    "ci_upper": ci_upper,
+                }
+            )
+
+    df = pd.DataFrame(rows)
+    df.insert(5, "holm_p_value", np.array(adjust_holm(df["p_value"].tolist())))
+
+    return df
+
+
+def _calculate_style_distance(df_personas: pd.DataFrame, df_agents: pd.DataFrame, population_position: np.ndarray) -> pd.DataFrame:
+    """Calculate the style space distance from each persona to the base population and agents."""
+    human_positions = df_personas[["pc_1", "pc_2"]].to_numpy(dtype=float)
+    frames = []
+
+    for match, method, df_condition in _iterate_conditions(df_agents):
+        df_condition = df_condition.set_index("persona_id")
+        agent_positions = df_condition.loc[df_personas.index, ["pc_1", "pc_2"]].to_numpy(dtype=float)
+        base_position = df_condition.loc["base", ["pc_1", "pc_2"]].to_numpy(dtype=float)
+
+        frames.append(
+            pd.DataFrame(
+                {
+                    "match": match,
+                    "method": method,
+                    "persona_id": df_personas.index,
+                    "population_distance": np.linalg.norm(human_positions - population_position, axis=1),
+                    "base_distance": np.linalg.norm(human_positions - base_position, axis=1),
+                    "agent_distance": np.linalg.norm(human_positions - agent_positions, axis=1),
+                }
+            )
+        )
+
+    return pd.concat(frames, ignore_index=True)
+
+
+def _calculate_cluster_agreement(df_personas: pd.DataFrame, df_agents: pd.DataFrame) -> pd.DataFrame:
+    """Calculate the cluster agreement of each selection group."""
+    human_clusters = df_personas["cluster_id"].to_numpy()
+    groups = df_personas["selection_category"].str.split("_").str[0].to_numpy()
+    rows = []
+
+    for match, method, df_condition in _iterate_conditions(df_agents):
+        df_condition = df_condition.set_index("persona_id")
+        is_agreed = df_condition.loc[df_personas.index, "cluster_id"].to_numpy() == human_clusters
+        is_base_agreed = human_clusters == df_condition.loc["base", "cluster_id"]
+
+        for group in ["all", "pure", "hybrid", "random"]:
+            mask = np.ones(len(groups), dtype=bool) if group == "all" else groups == group
+            group_agreed = is_agreed[mask]
+
+            # Calculate 95% confidence intervals by resampling personas.
+            ci_lower, ci_upper = bootstrap_ci(lambda indices: group_agreed[indices].mean(axis=1), len(group_agreed))
+
+            rows.append(
+                {
+                    "match": match,
+                    "method": method,
+                    "selection_group": group,
+                    "persona_count": int(mask.sum()),
+                    "agreement": float(group_agreed.mean()),
+                    "ci_lower": ci_lower,
+                    "ci_upper": ci_upper,
+                    "base_agreement": float(is_base_agreed[mask].mean()),
+                }
+            )
+
+    return pd.DataFrame(rows)
+
+
+def run_evaluation() -> None:
+    """Evaluate the play style reproduction."""
+    logging.info("Starting reproduction evaluation...")
+    metadata = json.loads(config.FINETUNE_DATASET_METADATA_PATH.read_text(encoding="utf-8"))
+    persona_ids = list(metadata["personas"].keys())
+    player_names = [metadata["personas"][persona_id]["player_name"] for persona_id in persona_ids]
+
+    # Load the actual and agent metrics.
+    df_human = _load_human_metrics(persona_ids, player_names)
+    df_agents = _load_agent_metrics(persona_ids)
+    df_personas = df_human.set_index("persona_id").loc[persona_ids]
+    population_position = df_human.set_index("persona_id").loc["population", ["pc_1", "pc_2"]].to_numpy(dtype=float)
+
+    # Analysis execution.
+    df_metric_stats = _calculate_metric_stats(df_personas, df_agents)
+    df_distance = _calculate_style_distance(df_personas, df_agents, population_position)
+    df_cluster_agreement = _calculate_cluster_agreement(df_personas, df_agents)
+
+    # Test the distance to the persona against the base agent.
+    distance_comparisons = {
+        f"{match}_{method}": {
+            "base_mean": float(df_condition["base_distance"].mean()),
+            "agent_mean": float(df_condition["agent_distance"].mean()),
+            "closer_persona_count": int((df_condition["agent_distance"] < df_condition["base_distance"]).sum()),
+            **wilcoxon_test((df_condition["agent_distance"] - df_condition["base_distance"]).to_numpy()),
+        }
+        for match, method, df_condition in _iterate_conditions(df_distance)
+    }
+
+    for comparison, holm_p_value in zip(
+        distance_comparisons.values(), adjust_holm([comparison["p_value"] for comparison in distance_comparisons.values()])
+    ):
+        comparison["holm_p_value"] = holm_p_value
+
+    # Distance from the base agent to the base population.
+    df_base = df_agents.loc[df_agents["persona_id"] == "base"]
+    base_population_distances = {
+        f"{match}_{method}": float(np.linalg.norm(position - population_position))
+        for match, method, position in zip(df_base["match"], df_base["method"], df_base[["pc_1", "pc_2"]].to_numpy(dtype=float))
+    }
+
+    # Save Summary.
+    config.RESULTS_REPRODUCTION_SUMMARIES_DIR.mkdir(parents=True, exist_ok=True)
+    summary = {
+        "persona_count": len(persona_ids),
+        "population_distance_mean": float(df_distance["population_distance"].mean()),
+        "distance_comparisons": distance_comparisons,
+        "base_population_distances": base_population_distances,
+    }
+    config.REPRODUCTION_SUMMARY_PATH.write_text(json.dumps(summary, indent=2), encoding="utf-8")
+    logging.info("Successfully saved reproduction summary to %s", config.REPRODUCTION_SUMMARY_PATH)
+
+    # Save Tables.
+    config.RESULTS_REPRODUCTION_TABLES_DIR.mkdir(parents=True, exist_ok=True)
+
+    # Actual metrics of each persona and the base population.
+    df_human.to_csv(config.REPRODUCTION_HUMAN_METRICS_PATH, index=False)
+    logging.info("Successfully saved reproduction human metrics to %s", config.REPRODUCTION_HUMAN_METRICS_PATH)
+
+    # Metrics of each agent in each match and method.
+    df_agents.to_csv(config.REPRODUCTION_AGENT_METRICS_PATH, index=False)
+    logging.info("Successfully saved reproduction agent metrics to %s", config.REPRODUCTION_AGENT_METRICS_PATH)
+
+    # Rank correlation and spread ratio of each metric.
+    df_metric_stats.to_csv(config.REPRODUCTION_METRIC_STATS_PATH, index=False)
+    logging.info("Successfully saved reproduction metric stats to %s", config.REPRODUCTION_METRIC_STATS_PATH)
+
+    # Style space distance of each persona.
+    df_distance.to_csv(config.REPRODUCTION_STYLE_DISTANCE_PATH, index=False)
+    logging.info("Successfully saved reproduction style distance to %s", config.REPRODUCTION_STYLE_DISTANCE_PATH)
+
+    # Cluster agreement of each selection group.
+    df_cluster_agreement.to_csv(config.REPRODUCTION_CLUSTER_AGREEMENT_PATH, index=False)
+    logging.info("Successfully saved reproduction cluster agreement to %s", config.REPRODUCTION_CLUSTER_AGREEMENT_PATH)
+
+
+if __name__ == "__main__":
+    # Logging configuration initialization.
+    utils.setup_logging()
+
+    # Evaluation process execution.
+    run_evaluation()

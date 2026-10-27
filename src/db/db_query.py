@@ -23,6 +23,24 @@ def fetch_player_raw_stats(conn: duckdb.DuckDBPyConnection, is_ai: bool = False)
     return conn.execute(query, [is_ai]).fetchdf()
 
 
+def fetch_population_raw_stats(conn: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    """Fetch raw statistics summed over all seats of population games."""
+    query = """
+        SELECT
+            COUNT(*) AS total_rounds,
+            CAST(SUM(CAST(s.did_call AS INTEGER)) AS BIGINT) AS total_calls,
+            CAST(SUM(CAST(s.did_riichi AS INTEGER)) AS BIGINT) AS total_riichis,
+            CAST(SUM(CAST(s.is_win AS INTEGER)) AS BIGINT) AS total_wins,
+            CAST(SUM(s.win_score) AS BIGINT) AS total_win_score,
+            CAST(SUM(CAST(s.is_deal_in AS INTEGER)) AS BIGINT) AS total_deal_ins,
+            CAST(SUM(s.deal_in_score) AS BIGINT) AS total_deal_in_score
+        FROM population_games g
+        JOIN round_player_stats s ON g.game_id = s.game_id
+    """
+
+    return conn.execute(query).fetchdf()
+
+
 def fetch_game_ids(conn: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     """Fetch the IDs of all games."""
     query = """

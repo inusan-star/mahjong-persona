@@ -2,6 +2,7 @@ import argparse
 import json
 import logging
 from pathlib import Path
+import pickle
 from typing import Any
 
 from matplotlib.colors import TwoSlopeNorm
@@ -9,6 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 
+from src.analysis.analysis_visualizer import draw_gmm_ellipse
 import src.config as config
 import src.utils as utils
 
@@ -175,14 +177,311 @@ def run_imitation_visualizations() -> None:
     logging.info("Successfully generated imitation visualizations.")
 
 
+def _plot_reproduction_metric_scatter(match: str, method: str) -> None:
+    """Plot the reproduction metric scatter of a match and method."""
+    logging.info("Plotting %s %s reproduction metric scatter...", match, method)
+
+    # Load metrics and statistics.
+    df_human = pd.read_csv(config.REPRODUCTION_HUMAN_METRICS_PATH).set_index("persona_id").drop("population")
+    df_agents = pd.read_csv(config.REPRODUCTION_AGENT_METRICS_PATH)
+    df_stats = pd.read_csv(config.REPRODUCTION_METRIC_STATS_PATH)
+    df_condition = df_agents[(df_agents["match"] == match) & (df_agents["method"] == method)].set_index("persona_id").loc[df_human.index]
+    correlations = df_stats[(df_stats["match"] == match) & (df_stats["method"] == method)].set_index("metric")["spearman_correlation"]
+
+    # Initialize figure.
+    fig, axes = plt.subplots(2, 3, figsize=(15, 9.5))
+
+    for ax, (metric, label) in zip(axes.flat, config.PROCESS_METRICS_MAPPING.items()):
+        # Plot scatter.
+        ax.scatter(df_human[metric], df_condition[metric], s=25, alpha=0.7)
+
+        # Plot identity line.
+        lower = min(df_human[metric].min(), df_condition[metric].min())
+        upper = max(df_human[metric].max(), df_condition[metric].max())
+        margin = (upper - lower) * 0.05
+        ax.plot([lower - margin, upper + margin], [lower - margin, upper + margin], color="black", linestyle="--", linewidth=1.5)
+
+        # Configure axes.
+        ax.set_title(label)
+        ax.set_xlabel("Persona")
+        ax.set_ylabel("Agent")
+        ax.set_xlim(lower - margin, upper + margin)
+        ax.set_ylim(lower - margin, upper + margin)
+        ax.text(0.05, 0.95, rf"$\rho$ = {correlations[metric]:.2f}", transform=ax.transAxes, va="top")
+
+    fig.suptitle(f"Process Metrics of Personas and Agents ({config.MATCH_TARGETS_MAPPING[match]}, {config.FINETUNE_METHODS_MAPPING[method]})")
+
+    # Save plot.
+    plot_path = Path(str(config.REPRODUCTION_METRIC_SCATTER_PLOT_PATH).format(match=match, method=method))
+    fig.savefig(plot_path)
+    logging.info("Successfully saved %s %s reproduction metric scatter plot to %s", match, method, plot_path)
+    plt.close(fig)
+
+
+def _plot_reproduction_style_space(match: str, method: str) -> None:
+    """Plot the reproduction style space of a match and method."""
+    logging.info("Plotting %s %s reproduction style space...", match, method)
+
+    # Load positions and model.
+    df_human = pd.read_csv(config.REPRODUCTION_HUMAN_METRICS_PATH).set_index("persona_id")
+    df_agents = pd.read_csv(config.REPRODUCTION_AGENT_METRICS_PATH)
+    df_condition = df_agents[(df_agents["match"] == match) & (df_agents["method"] == method)].set_index("persona_id")
+    df_personas = df_human.drop("population")
+    groups = df_personas["selection_category"].str.split("_").str[0]
+    human_positions = df_personas[["pc_1", "pc_2"]].to_numpy()
+    agent_positions = df_condition.loc[df_personas.index, ["pc_1", "pc_2"]].to_numpy()
+
+    with open(config.GMM_MODEL_PATH, "rb") as model_file:
+        gmm = pickle.load(model_file)
+
+    # Initialize figure.
+    fig, ax = plt.subplots(figsize=(9, 7.5))
+    cmap = plt.get_cmap("tab10")
+
+    # Plot zero axes.
+    ax.axhline(y=0, color="black", linestyle="--", linewidth=1.0, alpha=0.4, zorder=1)
+    ax.axvline(x=0, color="black", linestyle="--", linewidth=1.0, alpha=0.4, zorder=1)
+
+    # Plot cluster ellipses.
+    for cluster_id in range(gmm.n_components):
+        draw_gmm_ellipse(
+            center_coords=gmm.means_[cluster_id],
+            covariance_matrix=gmm.covariances_[cluster_id],
+            ax=ax,
+            edgecolor=cmap(cluster_id),
+            facecolor="none",
+            linestyle="--",
+            alpha=0.8,
+            linewidth=2,
+            zorder=1,
+        )
+
+    # Plot arrows from personas to agents.
+    ax.quiver(
+        human_positions[:, 0],
+        human_positions[:, 1],
+        agent_positions[:, 0] - human_positions[:, 0],
+        agent_positions[:, 1] - human_positions[:, 1],
+        angles="xy",
+        scale_units="xy",
+        scale=1,
+        color="gray",
+        width=0.003,
+        zorder=2,
+    )
+
+    # Plot personas with the markers of the target personas plot.
+    for cluster_id in range(gmm.n_components):
+        mask = ((groups == "pure") & (df_personas["cluster_id"] == cluster_id)).to_numpy()
+        ax.scatter(
+            *human_positions[mask].T,
+            s=50,
+            facecolors="none",
+            edgecolors=cmap(cluster_id),
+            linewidths=2,
+            label=f"Selected Pure (Cluster {cluster_id})",
+            zorder=3,
+        )
+
+    for i, (group, marker) in enumerate([("hybrid", "^"), ("random", "s")]):
+        mask = (groups == group).to_numpy()
+        ax.scatter(
+            *human_positions[mask].T,
+            s=50,
+            color=cmap(gmm.n_components + i),
+            marker=marker,
+            edgecolors="black",
+            linewidths=0.5,
+            label=f"Selected {group.title()}",
+            zorder=3,
+        )
+
+    # Plot agents.
+    ax.scatter(*agent_positions.T, s=12, color="black", label="Fine-tuned Agent", zorder=4)
+
+    # Plot base population and base agent.
+    ax.scatter(*df_human.loc["population", ["pc_1", "pc_2"]], s=300, color="black", marker="*", label="Base Population", zorder=5)
+    ax.scatter(*df_condition.loc["base", ["pc_1", "pc_2"]], s=120, marker="D", facecolors="white", edgecolors="black", label="Base Agent", zorder=5)
+
+    # Configure axes.
+    ax.set_title(f"Personas and Agents in PCA Space ({config.MATCH_TARGETS_MAPPING[match]}, {config.FINETUNE_METHODS_MAPPING[method]})")
+    ax.set_xlabel("Principal Component 1")
+    ax.set_ylabel("Principal Component 2")
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=3, fontsize=11)
+
+    # Save plot.
+    plot_path = Path(str(config.REPRODUCTION_STYLE_SPACE_PLOT_PATH).format(match=match, method=method))
+    fig.savefig(plot_path)
+    logging.info("Successfully saved %s %s reproduction style space plot to %s", match, method, plot_path)
+    plt.close(fig)
+
+
+def plot_reproduction_spread_ratio() -> None:
+    """Plot the reproduction spread ratio."""
+    logging.info("Plotting reproduction spread ratio...")
+
+    # Load statistics.
+    df = pd.read_csv(config.REPRODUCTION_METRIC_STATS_PATH)
+    metrics = config.PROCESS_METRICS_COLS + ["pc_1", "pc_2"]
+    labels = list(config.PROCESS_METRICS_MAPPING.values()) + ["Principal Component 1", "Principal Component 2"]
+    conditions = [(match, method) for match in config.MATCH_TARGETS_MAPPING for method in config.FINETUNE_METHODS_MAPPING]
+
+    # Initialize figure.
+    fig, ax = plt.subplots(figsize=(9, 7))
+
+    # Plot ratios with confidence intervals.
+    for i, ((match, method), marker) in enumerate(zip(conditions, ["o", "s", "^", "D"])):
+        df_condition = df[(df["match"] == match) & (df["method"] == method)].set_index("metric").loc[metrics]
+        errors = [df_condition["spread_ratio"] - df_condition["ci_lower"], df_condition["ci_upper"] - df_condition["spread_ratio"]]
+        positions = np.arange(len(metrics)) + (i - 1.5) * 0.18
+        ax.errorbar(
+            df_condition["spread_ratio"],
+            positions,
+            xerr=errors,
+            fmt=marker,
+            capsize=4,
+            label=f"{config.MATCH_TARGETS_MAPPING[match]}, {config.FINETUNE_METHODS_MAPPING[method]}",
+        )
+
+    # Plot equal spread line.
+    ax.axvline(x=1.0, color="black", linestyle="--", linewidth=1.5)
+
+    # Configure axes.
+    ax.set_title("Spread Ratio of Agents to Personas")
+    ax.set_xlabel("Spread Ratio (Agent SD / Persona SD)")
+    ax.set_yticks(np.arange(len(metrics)))
+    ax.set_yticklabels(labels)
+    ax.invert_yaxis()
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=2)
+
+    # Save plot.
+    fig.savefig(config.REPRODUCTION_SPREAD_RATIO_PLOT_PATH)
+    logging.info("Successfully saved reproduction spread ratio plot to %s", config.REPRODUCTION_SPREAD_RATIO_PLOT_PATH)
+    plt.close(fig)
+
+
+def plot_reproduction_style_distance() -> None:
+    """Plot the reproduction style distance."""
+    logging.info("Plotting reproduction style distance...")
+
+    # Load distances.
+    df = pd.read_csv(config.REPRODUCTION_STYLE_DISTANCE_PATH)
+    conditions = [(match, method) for match in config.MATCH_TARGETS_MAPPING for method in config.FINETUNE_METHODS_MAPPING]
+
+    # Initialize figure.
+    fig, ax = plt.subplots(figsize=(10, 5.5))
+    box_style: dict[str, Any] = {"patch_artist": True, "widths": 0.7, "medianprops": {"color": "black"}}
+
+    # Plot base and fine-tuned agent boxes.
+    for i, (match, method) in enumerate(conditions):
+        df_condition = df[(df["match"] == match) & (df["method"] == method)]
+        box = ax.boxplot([df_condition["base_distance"], df_condition["agent_distance"]], positions=[i * 3, i * 3 + 1], **box_style)
+        box["boxes"][0].set(facecolor="gray", alpha=0.7, label="Base Agent" if i == 0 else None)
+        box["boxes"][1].set(facecolor="C0", alpha=0.7, label="Fine-tuned Agent" if i == 0 else None)
+
+    # Configure axes.
+    ax.set_title("PCA Space Distance to Personas")
+    ax.set_ylabel("Distance to Persona")
+    ax.set_xticks([i * 3 + 0.5 for i in range(len(conditions))])
+    ax.set_xticklabels([f"{config.MATCH_TARGETS_MAPPING[match]}\n{config.FINETUNE_METHODS_MAPPING[method]}" for match, method in conditions])
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=2)
+
+    # Save plot.
+    fig.savefig(config.REPRODUCTION_STYLE_DISTANCE_PLOT_PATH)
+    logging.info("Successfully saved reproduction style distance plot to %s", config.REPRODUCTION_STYLE_DISTANCE_PLOT_PATH)
+    plt.close(fig)
+
+
+def plot_reproduction_cluster_agreement() -> None:
+    """Plot the reproduction cluster agreement."""
+    logging.info("Plotting reproduction cluster agreement...")
+
+    # Load statistics.
+    df = pd.read_csv(config.REPRODUCTION_CLUSTER_AGREEMENT_PATH)
+    groups = ["all", "pure", "hybrid", "random"]
+    conditions = [(match, method) for match in config.MATCH_TARGETS_MAPPING for method in config.FINETUNE_METHODS_MAPPING]
+
+    # Initialize figure.
+    fig, ax = plt.subplots(figsize=(10, 5.5))
+    bar_width = 0.2
+
+    # Plot agreement bars and base agent agreement.
+    for i, (match, method) in enumerate(conditions):
+        df_condition = df[(df["match"] == match) & (df["method"] == method)].set_index("selection_group").loc[groups]
+        errors = [df_condition["agreement"] - df_condition["ci_lower"], df_condition["ci_upper"] - df_condition["agreement"]]
+        positions = np.arange(len(groups)) + (i - 1.5) * bar_width
+        ax.bar(
+            positions,
+            df_condition["agreement"],
+            bar_width,
+            yerr=errors,
+            capsize=4,
+            alpha=0.8,
+            label=f"{config.MATCH_TARGETS_MAPPING[match]}, {config.FINETUNE_METHODS_MAPPING[method]}",
+        )
+        ax.scatter(
+            positions,
+            df_condition["base_agreement"],
+            s=60,
+            marker="D",
+            facecolors="white",
+            edgecolors="black",
+            label="Base Agent" if i == 0 else None,
+            zorder=3,
+        )
+
+    # Configure axes.
+    ax.set_title("Cluster Agreement with Personas")
+    ax.set_xlabel("Selection Group")
+    ax.set_ylabel("Cluster Agreement")
+    ax.set_xticks(np.arange(len(groups)))
+    ax.set_xticklabels([group.title() for group in groups])
+    ax.set_ylim(0, 1.05)
+
+    # Place the base agent after the conditions in the legend.
+    handles, labels = ax.get_legend_handles_labels()
+    ax.legend(handles[1:] + handles[:1], labels[1:] + labels[:1], loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=3)
+
+    # Save plot.
+    fig.savefig(config.REPRODUCTION_CLUSTER_AGREEMENT_PLOT_PATH)
+    logging.info("Successfully saved reproduction cluster agreement plot to %s", config.REPRODUCTION_CLUSTER_AGREEMENT_PLOT_PATH)
+    plt.close(fig)
+
+
+def run_reproduction_visualizations() -> None:
+    """Execute visualization generations of the play style reproduction."""
+    logging.info("Starting reproduction visualizations generation...")
+
+    config.RESULTS_REPRODUCTION_FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+
+    # Set up a consistent plot style globally.
+    utils.setup_plot_style()
+
+    # Execute each visualization generation.
+    for match in config.MATCH_TARGETS_MAPPING:
+        for method in config.FINETUNE_METHODS_MAPPING:
+            _plot_reproduction_metric_scatter(match, method)
+            _plot_reproduction_style_space(match, method)
+
+    plot_reproduction_spread_ratio()
+    plot_reproduction_style_distance()
+    plot_reproduction_cluster_agreement()
+
+    logging.info("Successfully generated reproduction visualizations.")
+
+
 if __name__ == "__main__":
     # Argument parser configuration.
     parser = argparse.ArgumentParser()
-    parser.add_argument("--target", type=str, required=True, choices=["imitation"])
+    parser.add_argument("--target", type=str, required=True, choices=["imitation", "reproduction"])
     args = parser.parse_args()
 
     # Logging configuration initialization.
     utils.setup_logging()
 
     # Visualizations process execution.
-    run_imitation_visualizations()
+    if args.target == "imitation":
+        run_imitation_visualizations()
+
+    else:
+        run_reproduction_visualizations()

@@ -127,7 +127,7 @@ def run_ingestion(target: str) -> None:
 if __name__ == "__main__":
     # Argument parser configuration.
     parser = argparse.ArgumentParser()
-    parser.add_argument("--target", type=str, required=True, choices=["base_opponent", "league"])
+    parser.add_argument("--target", type=str, required=True, choices=list(config.MATCH_TARGETS_MAPPING.keys()))
     args = parser.parse_args()
 
     # Logging configuration initialization.

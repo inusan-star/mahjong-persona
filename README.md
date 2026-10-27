@@ -112,19 +112,34 @@ mahjong-persona/
 │   │   └── summaries/                                                # [match_runner.py]
 │   │       └── {base_opponent,league}_match_summary.json             # Game and agent counts, GPU, and time of each match.
 │   ├── evaluation/
-│   │   └── imitation/
+│   │   ├── imitation/
+│   │   │   ├── figures/                                              # [evaluation_visualizer.py]
+│   │   │   │   ├── imitation_model_comparison_plot.png               # Box plot of test perplexity of the base, other, and own models.
+│   │   │   │   ├── imitation_stylometry_accuracy_plot.png            # Line plot of stylometry accuracy over game counts.
+│   │   │   │   └── {full,lora}_imitation_cross_persona_perplexity_plot.png  # Heatmap of relative test perplexity of each model and persona.
+│   │   │   ├── summaries/                                            # [imitation_evaluator.py]
+│   │   │   │   └── imitation_summary.json                            # Tests of the fine-tuned models against the base and other models.
+│   │   │   └── tables/                                               # [imitation_evaluator.py]
+│   │   │       ├── imitation_category_accuracy.csv                   # Test accuracy and p-values of each action category.
+│   │   │       ├── imitation_cross_persona_perplexity.csv            # Test perplexity of each model and persona.
+│   │   │       ├── imitation_model_comparison.csv                    # Test perplexity of the base, other, and own models of each persona.
+│   │   │       ├── imitation_persona_stats.csv                       # Test accuracy and perplexity of each persona.
+│   │   │       └── imitation_stylometry_accuracy.csv                 # Stylometry accuracy of each method and game count.
+│   │   └── reproduction/
 │   │       ├── figures/                                              # [evaluation_visualizer.py]
-│   │       │   ├── imitation_model_comparison_plot.png               # Box plot of test perplexity of the base, other, and own models.
-│   │       │   ├── imitation_stylometry_accuracy_plot.png            # Line plot of stylometry accuracy over game counts.
-│   │       │   └── {full,lora}_imitation_cross_persona_perplexity_plot.png  # Heatmap of relative test perplexity of each model and persona.
-│   │       ├── summaries/                                            # [imitation_evaluator.py]
-│   │       │   └── imitation_summary.json                            # Tests of the fine-tuned models against the base and other models.
-│   │       └── tables/                                               # [imitation_evaluator.py]
-│   │           ├── imitation_category_accuracy.csv                   # Test accuracy and p-values of each action category.
-│   │           ├── imitation_cross_persona_perplexity.csv            # Test perplexity of each model and persona.
-│   │           ├── imitation_model_comparison.csv                    # Test perplexity of the base, other, and own models of each persona.
-│   │           ├── imitation_persona_stats.csv                       # Test accuracy and perplexity of each persona.
-│   │           └── imitation_stylometry_accuracy.csv                 # Stylometry accuracy of each method and game count.
+│   │       │   ├── reproduction_cluster_agreement_plot.png           # Grouped bar chart of cluster agreement of each selection group.
+│   │       │   ├── reproduction_spread_ratio_plot.png                # Error bar plot of spread ratios of each metric.
+│   │       │   ├── reproduction_style_distance_plot.png              # Box plot of style space distances from personas to the base and fine-tuned agents.
+│   │       │   ├── {base_opponent,league}_{full,lora}_reproduction_metric_scatter_plot.png  # Scatter plots of process metrics of personas and agents.
+│   │       │   └── {base_opponent,league}_{full,lora}_reproduction_style_space_plot.png     # Scatter plot of personas and agents over GMM ellipses.
+│   │       ├── summaries/                                            # [reproduction_evaluator.py]
+│   │       │   └── reproduction_summary.json                         # Tests of the style space distance against the base agents.
+│   │       └── tables/                                               # [reproduction_evaluator.py]
+│   │           ├── reproduction_agent_metrics.csv                    # Process metrics and style positions of each agent in each match and method.
+│   │           ├── reproduction_cluster_agreement.csv                # Cluster agreement of each selection group in each match and method.
+│   │           ├── reproduction_human_metrics.csv                    # Process metrics and style positions of each persona and the base population.
+│   │           ├── reproduction_metric_stats.csv                     # Rank correlations, p-values, and spread ratios of each metric in each match and method.
+│   │           └── reproduction_style_distance.csv                   # Style space distances from each persona to the base population and agents.
 │   └── model/
 │       ├── figures/                                                  # [model_visualizer.py]
 │       │   ├── base_training_accuracy_history_plot.png               # Line plot of train and valid accuracy over epochs.
@@ -168,6 +183,7 @@ mahjong-persona/
 │   ├── evaluation/
 │   │   ├── evaluation_visualizer.py  # Generate evaluation visualizations.
 │   │   ├── imitation_evaluator.py    # Evaluate the action imitation.
+│   │   ├── reproduction_evaluator.py # Evaluate the play style reproduction.
 │   │   └── statistics_utils.py       # Statistical utilities shared by evaluations.
 │   ├── match/
 │   │   ├── match_ingestor.py      # Ingest match logs into DuckDB.
@@ -404,10 +420,19 @@ Evaluate the base and fine-tuned models on the test splits of all personas.
 python src/evaluation/imitation_evaluator.py --device cuda:0
 ```
 
-### 2. Generate Evaluation Visualizations
+### 2. Evaluate Play Style Reproduction
+
+Evaluate the process metrics and style positions of the agents in the matches against the actual personas.
+
+```bash
+python src/evaluation/reproduction_evaluator.py
+```
+
+### 3. Generate Evaluation Visualizations
 
 Generate visualization plots for each evaluation target.
 
 ```bash
 python src/evaluation/evaluation_visualizer.py --target imitation
+python src/evaluation/evaluation_visualizer.py --target reproduction
 ```

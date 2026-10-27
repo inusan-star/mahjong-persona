@@ -395,7 +395,7 @@ def run_matches(target: str, device: torch.device) -> None:
 if __name__ == "__main__":
     # Argument parser configuration.
     parser = argparse.ArgumentParser()
-    parser.add_argument("--target", type=str, required=True, choices=["base_opponent", "league"])
+    parser.add_argument("--target", type=str, required=True, choices=list(config.MATCH_TARGETS_MAPPING.keys()))
     parser.add_argument("--device", type=str, required=True)
     args = parser.parse_args()
 
