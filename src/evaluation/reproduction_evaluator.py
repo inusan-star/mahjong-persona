@@ -1,5 +1,6 @@
 import json
 import logging
+from pathlib import Path
 import pickle
 from typing import Iterator
 
@@ -10,7 +11,7 @@ import pandas as pd
 from src.analysis.metrics_calculator import calculate_process_metrics
 import src.config as config
 import src.db.db_query as query
-from src.evaluation.statistics_utils import adjust_holm, bootstrap_ci, spearman_test, wilcoxon_test
+from src.evaluation.statistics_utils import adjust_holm, bootstrap_ci, spearman_test, split_half_reliability, split_half_statistics, wilcoxon_test
 import src.utils as utils
 
 
@@ -150,6 +151,71 @@ def _calculate_style_distance(df_personas: pd.DataFrame, df_agents: pd.DataFrame
     return pd.concat(frames, ignore_index=True)
 
 
+def _calculate_half_styles(sums: np.ndarray) -> np.ndarray:
+    """Calculate the process metrics and style positions from summed raw statistics without the volume filtering."""
+    rounds, calls, riichis, wins, win_score, deal_ins, deal_in_score = sums.T
+    metrics = np.column_stack([calls / rounds, riichis / rounds, wins / rounds, deal_ins / rounds, win_score / wins, deal_in_score / deal_ins])
+    df_styles = _project_styles(pd.DataFrame(metrics, columns=pd.Index(config.PROCESS_METRICS_COLS)))
+
+    return df_styles[config.PROCESS_METRICS_COLS + ["pc_1", "pc_2"]].to_numpy()
+
+
+def _split_half_styles(db_path: Path, player_names: list[str]) -> np.ndarray:
+    """Calculate the process metrics and style positions of each player on random halves of the games."""
+    conn = duckdb.connect(str(db_path), read_only=True)
+
+    try:
+        conn.register("targets", pd.DataFrame({"player_name": player_names}))
+        df_raw = query.fetch_target_game_raw_stats(conn)
+
+    finally:
+        conn.close()
+
+    group_codes = pd.Index(player_names).get_indexer(pd.Index(df_raw["player_name"]))
+
+    return split_half_statistics(group_codes, df_raw.drop(columns=["player_name", "game_id"]).to_numpy(), _calculate_half_styles)
+
+
+def _calculate_reliability(human_halves: np.ndarray, agent_halves: np.ndarray, df_persona_agents: pd.DataFrame) -> pd.DataFrame:
+    """Calculate the split-half reliability and noise ceiling of each metric."""
+    human_reliabilities = split_half_reliability(human_halves)
+    metrics = config.PROCESS_METRICS_COLS + ["pc_1", "pc_2"]
+    rows = []
+
+    for match, method, df_condition in _iterate_conditions(df_persona_agents):
+        agent_reliabilities = split_half_reliability(agent_halves[:, :, df_condition.index])
+
+        for metric, human_reliability, agent_reliability in zip(metrics, human_reliabilities, agent_reliabilities):
+            rows.append(
+                {
+                    "match": match,
+                    "method": method,
+                    "metric": metric,
+                    "human_reliability": float(human_reliability),
+                    "agent_reliability": float(agent_reliability),
+                    "noise_ceiling": float(np.sqrt(human_reliability * agent_reliability)),
+                }
+            )
+
+    return pd.DataFrame(rows)
+
+
+def _calculate_noise_floor(
+    persona_ids: list[str], human_halves: np.ndarray, agent_halves: np.ndarray, df_persona_agents: pd.DataFrame
+) -> dict[str, float]:
+    """Calculate the expected style space distance between each persona and an agent reproducing it perfectly."""
+    # Halve the differences between halves to estimate the errors of the style positions over all games.
+    human_errors = (human_halves[:, 0, :, -2:] - human_halves[:, 1, :, -2:]) / 2
+    noise_floors = {}
+
+    for match, method, df_condition in _iterate_conditions(df_persona_agents):
+        positions = pd.Series(df_condition.index, index=df_condition["persona_id"]).loc[persona_ids].to_numpy()
+        agent_errors = (agent_halves[:, 0, positions, -2:] - agent_halves[:, 1, positions, -2:]) / 2
+        noise_floors[f"{match}_{method}"] = float(np.linalg.norm(human_errors + agent_errors, axis=-1).mean())
+
+    return noise_floors
+
+
 def _calculate_cluster_agreement(df_personas: pd.DataFrame, df_agents: pd.DataFrame) -> pd.DataFrame:
     """Calculate the cluster agreement of each selection group."""
     human_clusters = df_personas["cluster_id"].to_numpy()
@@ -197,16 +263,24 @@ def run_evaluation() -> None:
     df_personas = df_human.set_index("persona_id").loc[persona_ids]
     population_position = df_human.set_index("persona_id").loc["population", ["pc_1", "pc_2"]].to_numpy(dtype=float)
 
+    # Split the games of the personas and agents into random halves.
+    df_persona_agents = df_agents.loc[df_agents["persona_id"] != "base"].reset_index(drop=True)
+    human_halves = _split_half_styles(config.MAHJONG_DB_PATH, player_names)
+    agent_halves = _split_half_styles(config.MATCHES_DB_PATH, df_persona_agents["player_name"].tolist())
+
     # Analysis execution.
-    df_metric_stats = _calculate_metric_stats(df_personas, df_agents)
+    df_reliability = _calculate_reliability(human_halves, agent_halves, df_persona_agents)
+    df_metric_stats = _calculate_metric_stats(df_personas, df_agents).merge(df_reliability, on=["match", "method", "metric"])
     df_distance = _calculate_style_distance(df_personas, df_agents, population_position)
     df_cluster_agreement = _calculate_cluster_agreement(df_personas, df_agents)
 
     # Test the distance to the persona against the base agent.
+    noise_floors = _calculate_noise_floor(persona_ids, human_halves, agent_halves, df_persona_agents)
     distance_comparisons = {
         f"{match}_{method}": {
             "base_mean": float(df_condition["base_distance"].mean()),
             "agent_mean": float(df_condition["agent_distance"].mean()),
+            "noise_floor": noise_floors[f"{match}_{method}"],
             "closer_persona_count": int((df_condition["agent_distance"] < df_condition["base_distance"]).sum()),
             **wilcoxon_test((df_condition["agent_distance"] - df_condition["base_distance"]).to_numpy()),
         }
@@ -247,7 +321,7 @@ def run_evaluation() -> None:
     df_agents.to_csv(config.REPRODUCTION_AGENT_METRICS_PATH, index=False)
     logging.info("Successfully saved reproduction agent metrics to %s", config.REPRODUCTION_AGENT_METRICS_PATH)
 
-    # Rank correlation and spread ratio of each metric.
+    # Rank correlation, spread ratio, and reliability of each metric.
     df_metric_stats.to_csv(config.REPRODUCTION_METRIC_STATS_PATH, index=False)
     logging.info("Successfully saved reproduction metric stats to %s", config.REPRODUCTION_METRIC_STATS_PATH)
 

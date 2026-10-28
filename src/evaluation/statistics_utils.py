@@ -43,3 +43,28 @@ def bootstrap_ci(statistic: Callable[[np.ndarray], np.ndarray], sample_count: in
     ci_lower, ci_upper = np.percentile(statistic(resample_indices), [2.5, 97.5])
 
     return float(ci_lower), float(ci_upper)
+
+
+def split_half_statistics(group_codes: np.ndarray, values: np.ndarray, statistic: Callable[[np.ndarray], np.ndarray]) -> np.ndarray:
+    """Calculate the statistics of each group on both halves of random splits of its samples."""
+    rng = np.random.default_rng(config.RANDOM_SEED)
+    group_count = int(group_codes.max()) + 1
+    columns = np.ascontiguousarray(values.T, dtype=float)
+    halves = []
+
+    for _ in range(config.SPLIT_HALF_ITERATIONS):
+        # Sum the values of each group in each half.
+        half_codes = group_codes + group_count * (rng.random(len(group_codes)) < 0.5)
+        sums = np.stack([np.bincount(half_codes, weights=column, minlength=2 * group_count) for column in columns], axis=-1)
+        halves.append([statistic(half_sums) for half_sums in sums.reshape(2, group_count, -1)])
+
+    return np.array(halves)
+
+
+def split_half_reliability(halves: np.ndarray) -> np.ndarray:
+    """Average the Spearman-Brown corrected rank correlations between halves over random splits."""
+    ranks = stats.rankdata(halves, axis=2)
+    ranks -= ranks.mean(axis=2, keepdims=True)
+    correlations = (ranks[:, 0] * ranks[:, 1]).sum(axis=1) / np.sqrt((ranks[:, 0] ** 2).sum(axis=1) * (ranks[:, 1] ** 2).sum(axis=1))
+
+    return (2 * correlations / (1 + correlations)).mean(axis=0)

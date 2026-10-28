@@ -186,7 +186,7 @@ def _plot_reproduction_metric_scatter(match: str, method: str) -> None:
     df_agents = pd.read_csv(config.REPRODUCTION_AGENT_METRICS_PATH)
     df_stats = pd.read_csv(config.REPRODUCTION_METRIC_STATS_PATH)
     df_condition = df_agents[(df_agents["match"] == match) & (df_agents["method"] == method)].set_index("persona_id").loc[df_human.index]
-    correlations = df_stats[(df_stats["match"] == match) & (df_stats["method"] == method)].set_index("metric")["spearman_correlation"]
+    df_stats = df_stats[(df_stats["match"] == match) & (df_stats["method"] == method)].set_index("metric")
 
     # Initialize figure.
     fig, axes = plt.subplots(2, 3, figsize=(15, 9.5))
@@ -207,7 +207,13 @@ def _plot_reproduction_metric_scatter(match: str, method: str) -> None:
         ax.set_ylabel("Agent")
         ax.set_xlim(lower - margin, upper + margin)
         ax.set_ylim(lower - margin, upper + margin)
-        ax.text(0.05, 0.95, rf"$\rho$ = {correlations[metric]:.2f}", transform=ax.transAxes, va="top")
+        ax.text(
+            0.05,
+            0.95,
+            rf"$\rho$ = {df_stats.loc[metric, 'spearman_correlation']:.2f}" + f"\nNoise Ceiling = {df_stats.loc[metric, 'noise_ceiling']:.2f}",
+            transform=ax.transAxes,
+            va="top",
+        )
 
     fig.suptitle(f"Process Metrics of Personas and Agents ({config.MATCH_TARGETS_MAPPING[match]}, {config.FINETUNE_METHODS_MAPPING[method]})")
 
@@ -364,8 +370,9 @@ def plot_reproduction_style_distance() -> None:
     """Plot the reproduction style distance."""
     logging.info("Plotting reproduction style distance...")
 
-    # Load distances.
+    # Load distances and noise floors.
     df = pd.read_csv(config.REPRODUCTION_STYLE_DISTANCE_PATH)
+    comparisons = json.loads(config.REPRODUCTION_SUMMARY_PATH.read_text(encoding="utf-8"))["distance_comparisons"]
     conditions = [(match, method) for match in config.MATCH_TARGETS_MAPPING for method in config.FINETUNE_METHODS_MAPPING]
 
     # Initialize figure.
@@ -378,13 +385,22 @@ def plot_reproduction_style_distance() -> None:
         box = ax.boxplot([df_condition["base_distance"], df_condition["agent_distance"]], positions=[i * 3, i * 3 + 1], **box_style)
         box["boxes"][0].set(facecolor="gray", alpha=0.7, label="Base Agent" if i == 0 else None)
         box["boxes"][1].set(facecolor="C0", alpha=0.7, label="Fine-tuned Agent" if i == 0 else None)
+        ax.hlines(
+            comparisons[f"{match}_{method}"]["noise_floor"],
+            i * 3 - 0.5,
+            i * 3 + 1.5,
+            color="black",
+            linestyle="--",
+            linewidth=1.5,
+            label="Noise Floor" if i == 0 else "_nolegend_",
+        )
 
     # Configure axes.
     ax.set_title("PCA Space Distance to Personas")
     ax.set_ylabel("Distance to Persona")
     ax.set_xticks([i * 3 + 0.5 for i in range(len(conditions))])
     ax.set_xticklabels([f"{config.MATCH_TARGETS_MAPPING[match]}\n{config.FINETUNE_METHODS_MAPPING[method]}" for match, method in conditions])
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=2)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=3)
 
     # Save plot.
     fig.savefig(config.REPRODUCTION_STYLE_DISTANCE_PLOT_PATH)
