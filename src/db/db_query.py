@@ -63,6 +63,22 @@ def fetch_target_game_raw_stats(conn: duckdb.DuckDBPyConnection) -> pd.DataFrame
     return conn.execute(query).fetchdf()
 
 
+def fetch_target_game_results(conn: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    """Fetch the rank and final score of each game for target players."""
+    query = """
+        SELECT
+            r.player_name,
+            r.game_id,
+            r.rank,
+            r.final_score
+        FROM targets t
+        JOIN game_results r ON t.player_name = r.player_name
+        ORDER BY r.player_name, r.game_id
+    """
+
+    return conn.execute(query).fetchdf()
+
+
 def fetch_game_ids(conn: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     """Fetch the IDs of all games."""
     query = """

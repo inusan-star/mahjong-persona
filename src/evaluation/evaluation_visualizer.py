@@ -490,10 +490,80 @@ def run_reproduction_visualizations() -> None:
     logging.info("Successfully generated reproduction visualizations.")
 
 
+def _plot_skill_strength_scatter(match: str, method: str) -> None:
+    """Plot the skill strength scatter of a match and method."""
+    logging.info("Plotting %s %s skill strength scatter...", match, method)
+
+    # Load strength and statistics.
+    df_human = pd.read_csv(config.SKILL_HUMAN_STRENGTH_PATH).set_index("persona_id")
+    df_agents = pd.read_csv(config.SKILL_AGENT_STRENGTH_PATH)
+    df_stats = pd.read_csv(config.SKILL_STRENGTH_STATS_PATH)
+    df_condition = df_agents[(df_agents["match"] == match) & (df_agents["method"] == method)].set_index("persona_id")
+    df_persona_agents = df_condition.loc[df_human.index]
+    df_stats = df_stats[(df_stats["match"] == match) & (df_stats["method"] == method)].set_index("metric")
+
+    # Initialize figure.
+    fig, axes = plt.subplots(1, len(config.STRENGTH_METRICS_MAPPING), figsize=(10, 5))
+
+    for ax, (metric, label) in zip(axes.flat, config.STRENGTH_METRICS_MAPPING.items()):
+        base_value = df_condition.loc["base", metric]
+
+        # Plot scatter.
+        ax.scatter(df_human[metric], df_persona_agents[metric], s=25, alpha=0.7)
+
+        # Plot identity line and base agent line.
+        lower = min(df_human[metric].min(), df_persona_agents[metric].min(), base_value)
+        upper = max(df_human[metric].max(), df_persona_agents[metric].max(), base_value)
+        margin = (upper - lower) * 0.05
+        ax.plot([lower - margin, upper + margin], [lower - margin, upper + margin], color="red", linestyle="--", linewidth=1.5)
+        ax.axhline(y=base_value, color="red", linestyle=":", linewidth=2, label="Base Agent")
+
+        # Configure axes.
+        ax.set_title(label)
+        ax.set_xlabel("Persona")
+        ax.set_ylabel("Agent")
+        ax.set_xlim(lower - margin, upper + margin)
+        ax.set_ylim(lower - margin, upper + margin)
+        ax.text(
+            0.05,
+            0.95,
+            rf"$\rho$ = {df_stats.loc[metric, 'spearman_correlation']:.2f}" + f"\nNoise Ceiling = {df_stats.loc[metric, 'noise_ceiling']:.2f}",
+            transform=ax.transAxes,
+            va="top",
+        )
+
+    fig.suptitle(f"Strength of Personas and Agents ({config.MATCH_TARGETS_MAPPING[match]}, {config.FINETUNE_METHODS_MAPPING[method]})")
+    handles, labels = axes.flat[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.0))
+
+    # Save plot.
+    plot_path = Path(str(config.SKILL_STRENGTH_SCATTER_PLOT_PATH).format(match=match, method=method))
+    fig.savefig(plot_path)
+    logging.info("Successfully saved %s %s skill strength scatter plot to %s", match, method, plot_path)
+    plt.close(fig)
+
+
+def run_skill_visualizations() -> None:
+    """Execute visualization generations of the strength transfer."""
+    logging.info("Starting skill visualizations generation...")
+
+    config.RESULTS_SKILL_FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+
+    # Set up a consistent plot style globally.
+    utils.setup_plot_style()
+
+    # Execute each visualization generation.
+    for match in config.MATCH_TARGETS_MAPPING:
+        for method in config.FINETUNE_METHODS_MAPPING:
+            _plot_skill_strength_scatter(match, method)
+
+    logging.info("Successfully generated skill visualizations.")
+
+
 if __name__ == "__main__":
     # Argument parser configuration.
     parser = argparse.ArgumentParser()
-    parser.add_argument("--target", type=str, required=True, choices=["imitation", "reproduction"])
+    parser.add_argument("--target", type=str, required=True, choices=["imitation", "reproduction", "skill"])
     args = parser.parse_args()
 
     # Logging configuration initialization.
@@ -503,5 +573,8 @@ if __name__ == "__main__":
     if args.target == "imitation":
         run_imitation_visualizations()
 
-    else:
+    elif args.target == "reproduction":
         run_reproduction_visualizations()
+
+    else:
+        run_skill_visualizations()
