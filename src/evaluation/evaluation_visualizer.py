@@ -133,10 +133,11 @@ def plot_imitation_stylometry_accuracy() -> None:
     # Initialize figure.
     fig, ax = plt.subplots(figsize=(8, 5))
 
-    # Plot lines.
+    # Plot lines with confidence intervals.
     for (method, label), marker, linestyle in zip(config.FINETUNE_METHODS_MAPPING.items(), ["o", "s"], ["-", "--"]):
         df_method = df[df["method"] == method]
-        ax.plot(df_method["game_count"], df_method["accuracy"], marker=marker, linestyle=linestyle, label=label)
+        errors = [df_method["accuracy"] - df_method["ci_lower"], df_method["ci_upper"] - df_method["accuracy"]]
+        ax.errorbar(df_method["game_count"], df_method["accuracy"], yerr=errors, marker=marker, linestyle=linestyle, capsize=4, label=label)
 
     # Plot chance line.
     chance_accuracy = summary["stylometry_chance_accuracy"]
@@ -151,7 +152,10 @@ def plot_imitation_stylometry_accuracy() -> None:
     ax.set_xticklabels([str(game_count) for game_count in config.STYLOMETRY_GAME_COUNTS])
     ax.minorticks_off()
     ax.set_ylim(0, 1.05)
-    ax.legend(loc="center right")
+
+    # Place the chance line after the methods in the legend.
+    handles, labels = ax.get_legend_handles_labels()
+    ax.legend(handles[1:] + handles[:1], labels[1:] + labels[:1], loc="center right")
 
     # Save plot.
     fig.savefig(config.IMITATION_STYLOMETRY_ACCURACY_PLOT_PATH)
