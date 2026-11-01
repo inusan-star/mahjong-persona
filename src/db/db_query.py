@@ -79,6 +79,21 @@ def fetch_target_game_results(conn: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     return conn.execute(query).fetchdf()
 
 
+def fetch_target_opponent_counts(conn: duckdb.DuckDBPyConnection) -> pd.DataFrame:
+    """Fetch the opponent seat counts of target players, including those of other target players."""
+    query = """
+        SELECT
+            COUNT(*) AS total_opponent_seats,
+            COUNT(o.player_name) AS target_opponent_seats
+        FROM targets t
+        JOIN game_results r ON t.player_name = r.player_name
+        JOIN game_results s ON r.game_id = s.game_id AND r.player_name != s.player_name
+        LEFT JOIN targets o ON s.player_name = o.player_name
+    """
+
+    return conn.execute(query).fetchdf()
+
+
 def fetch_game_ids(conn: duckdb.DuckDBPyConnection) -> pd.DataFrame:
     """Fetch the IDs of all games."""
     query = """

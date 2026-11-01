@@ -250,6 +250,37 @@ def _calculate_cluster_agreement(df_personas: pd.DataFrame, df_agents: pd.DataFr
     return pd.DataFrame(rows)
 
 
+def _calculate_opponent_composition(player_names: list[str]) -> dict:
+    """Calculate the share of personas among the opponents in the actual games of the personas."""
+    conn = duckdb.connect(str(config.MAHJONG_DB_PATH), read_only=True)
+
+    try:
+        conn.register("targets", pd.DataFrame({"player_name": player_names}))
+        df_counts = query.fetch_target_opponent_counts(conn)
+
+    finally:
+        conn.close()
+
+    total_count, persona_count = df_counts.loc[0, ["total_opponent_seats", "target_opponent_seats"]].astype(int).tolist()
+
+    return {"opponent_seat_count": total_count, "persona_opponent_seat_count": persona_count, "persona_opponent_ratio": persona_count / total_count}
+
+
+def _compare_population(df_personas: pd.DataFrame) -> dict:
+    """Compare the means and spreads of the personas with all players of the style space."""
+    df_players = _project_styles(pd.read_parquet(config.PROCESS_METRICS_PATH))
+
+    return {
+        "player_count": len(df_players),
+        "mean_relative_differences": {
+            metric: float(df_personas[metric].mean() / df_players[metric].mean() - 1) for metric in config.PROCESS_METRICS_COLS
+        },
+        "sd_ratios": {
+            metric: float(df_personas[metric].std() / df_players[metric].std()) for metric in config.PROCESS_METRICS_COLS + ["pc_1", "pc_2"]
+        },
+    }
+
+
 def run_evaluation() -> None:
     """Evaluate the play style reproduction."""
     logging.info("Starting reproduction evaluation...")
@@ -306,6 +337,8 @@ def run_evaluation() -> None:
         "population_distance_mean": float(df_distance["population_distance"].mean()),
         "distance_comparisons": distance_comparisons,
         "base_population_distances": base_population_distances,
+        "opponent_composition": _calculate_opponent_composition(player_names),
+        "population_comparison": _compare_population(df_personas),
     }
     config.REPRODUCTION_SUMMARY_PATH.write_text(json.dumps(summary, indent=2), encoding="utf-8")
     logging.info("Successfully saved reproduction summary to %s", config.REPRODUCTION_SUMMARY_PATH)
