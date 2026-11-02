@@ -216,6 +216,78 @@ def _calculate_noise_floor(
     return noise_floors
 
 
+def _calculate_environment_shift(df_personas: pd.DataFrame, df_agents: pd.DataFrame) -> pd.DataFrame:
+    """Compare each metric of the same agents between the matches."""
+    with open(config.SCALER_PATH, "rb") as model_file:
+        scaler = pickle.load(model_file)
+
+    with open(config.PCA_MODEL_PATH, "rb") as model_file:
+        pca = pickle.load(model_file)
+
+    metrics = config.PROCESS_METRICS_COLS + ["pc_1", "pc_2"]
+    process_count = len(config.PROCESS_METRICS_COLS)
+    values = {
+        (match, method): df_condition.set_index("persona_id").loc[df_personas.index, metrics].to_numpy(dtype=float)
+        for match, method, df_condition in _iterate_conditions(df_agents)
+    }
+    rows = []
+
+    for method in config.FINETUNE_METHODS_MAPPING:
+        differences = values["base_opponent", method] - values["league", method]
+        mean_differences = differences.mean(axis=0)
+
+        # Split the PC differences into the standardized metric differences weighted by the loadings.
+        contributions = np.hstack([pca.components_ * mean_differences[:process_count] / scaler.scale_, np.full((2, 2), np.nan)])
+
+        for index, metric in enumerate(metrics):
+            rows.append(
+                {
+                    "method": method,
+                    "metric": metric,
+                    "base_opponent_mean": float(values["base_opponent", method][:, index].mean()),
+                    "league_mean": float(values["league", method][:, index].mean()),
+                    "mean_difference": float(mean_differences[index]),
+                    "pc_1_contribution": float(contributions[0, index]),
+                    "pc_2_contribution": float(contributions[1, index]),
+                    **wilcoxon_test(differences[:, index]),
+                }
+            )
+
+    df = pd.DataFrame(rows)
+    df["holm_p_value"] = adjust_holm(df["p_value"].tolist())
+
+    return df
+
+
+def _compare_offset_distance(df_personas: pd.DataFrame, df_agents: pd.DataFrame) -> tuple[dict[str, float], dict[str, dict]]:
+    """Compare the style space distance of the same agents between the matches with and without the common offset."""
+    human_positions = df_personas[["pc_1", "pc_2"]].to_numpy(dtype=float)
+    common_offsets = {}
+    distances = {}
+
+    for match, method, df_condition in _iterate_conditions(df_agents):
+        agent_positions = df_condition.set_index("persona_id").loc[df_personas.index, ["pc_1", "pc_2"]].to_numpy(dtype=float)
+        offset = agent_positions.mean(axis=0) - human_positions.mean(axis=0)
+        common_offsets[f"{match}_{method}"] = float(np.linalg.norm(offset))
+        distances[match, method, "agent_distance"] = np.linalg.norm(agent_positions - human_positions, axis=1)
+        distances[match, method, "offset_removed_agent_distance"] = np.linalg.norm(agent_positions - offset - human_positions, axis=1)
+
+    comparisons = {
+        f"{method}_{distance}": {
+            "base_opponent_mean": float(distances["base_opponent", method, distance].mean()),
+            "league_mean": float(distances["league", method, distance].mean()),
+            **wilcoxon_test(distances["base_opponent", method, distance] - distances["league", method, distance]),
+        }
+        for method in config.FINETUNE_METHODS_MAPPING
+        for distance in ["agent_distance", "offset_removed_agent_distance"]
+    }
+
+    for comparison, holm_p_value in zip(comparisons.values(), adjust_holm([comparison["p_value"] for comparison in comparisons.values()])):
+        comparison["holm_p_value"] = holm_p_value
+
+    return common_offsets, comparisons
+
+
 def _calculate_cluster_agreement(df_personas: pd.DataFrame, df_agents: pd.DataFrame) -> pd.DataFrame:
     """Calculate the cluster agreement of each selection group."""
     human_clusters = df_personas["cluster_id"].to_numpy()
@@ -303,6 +375,8 @@ def run_evaluation() -> None:
     df_reliability = _calculate_reliability(human_halves, agent_halves, df_persona_agents)
     df_metric_stats = _calculate_metric_stats(df_personas, df_agents).merge(df_reliability, on=["match", "method", "metric"])
     df_distance = _calculate_style_distance(df_personas, df_agents, population_position)
+    df_environment_shift = _calculate_environment_shift(df_personas, df_agents)
+    common_offsets, offset_distance_comparisons = _compare_offset_distance(df_personas, df_agents)
     df_cluster_agreement = _calculate_cluster_agreement(df_personas, df_agents)
 
     # Test the distance to the persona against the base agent.
@@ -336,6 +410,8 @@ def run_evaluation() -> None:
         "persona_count": len(persona_ids),
         "population_distance_mean": float(df_distance["population_distance"].mean()),
         "distance_comparisons": distance_comparisons,
+        "common_offsets": common_offsets,
+        "offset_distance_comparisons": offset_distance_comparisons,
         "base_population_distances": base_population_distances,
         "opponent_composition": _calculate_opponent_composition(player_names),
         "population_comparison": _compare_population(df_personas),
@@ -361,6 +437,10 @@ def run_evaluation() -> None:
     # Style space distance of each persona.
     df_distance.to_csv(config.REPRODUCTION_STYLE_DISTANCE_PATH, index=False)
     logging.info("Successfully saved reproduction style distance to %s", config.REPRODUCTION_STYLE_DISTANCE_PATH)
+
+    # Change of each metric between the matches.
+    df_environment_shift.to_csv(config.REPRODUCTION_ENVIRONMENT_SHIFT_PATH, index=False)
+    logging.info("Successfully saved reproduction environment shift to %s", config.REPRODUCTION_ENVIRONMENT_SHIFT_PATH)
 
     # Cluster agreement of each selection group.
     df_cluster_agreement.to_csv(config.REPRODUCTION_CLUSTER_AGREEMENT_PATH, index=False)

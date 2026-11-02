@@ -133,10 +133,11 @@ mahjong-persona/
 │   │   │   │   ├── {base_opponent,league}_{full,lora}_reproduction_metric_scatter_plot.png  # Scatter plots of process metrics of personas and agents with noise ceilings.
 │   │   │   │   └── {base_opponent,league}_{full,lora}_reproduction_style_space_plot.png     # Scatter plot of personas and agents over GMM ellipses.
 │   │   │   ├── summaries/                                            # [reproduction_evaluator.py]
-│   │   │   │   └── reproduction_summary.json                         # Tests of the style space distance, noise floors, opponent compositions, and population comparisons.
+│   │   │   │   └── reproduction_summary.json                         # Tests of the style space distance against the base agent and between the matches, common offsets, noise floors, opponent compositions, and population comparisons.
 │   │   │   └── tables/                                               # [reproduction_evaluator.py]
 │   │   │       ├── reproduction_agent_metrics.csv                    # Process metrics and style positions of each agent in each match and method.
 │   │   │       ├── reproduction_cluster_agreement.csv                # Cluster agreement of each selection group in each match and method.
+│   │   │       ├── reproduction_environment_shift.csv                # Mean differences, PC contributions, and p-values of each metric between the matches in each method.
 │   │   │       ├── reproduction_human_metrics.csv                    # Process metrics and style positions of each persona and the base population.
 │   │   │       ├── reproduction_metric_stats.csv                     # Rank correlations, p-values, spread ratios, and split-half reliabilities of each metric in each match and method.
 │   │   │       └── reproduction_style_distance.csv                   # Style space distances from each persona to the base population and agents.
