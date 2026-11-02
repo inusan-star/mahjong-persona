@@ -146,6 +146,12 @@ def run_evaluation() -> None:
     df_strength_stats = _calculate_strength_stats(df_human, df_agents, df_human_games, df_agent_games)
     df_partial_strength_stats = _calculate_partial_strength_stats(df_human, df_agents)
 
+    # Recalculate the rank correlations on the random personas.
+    df_random_human = df_human.loc[df_human["selection_category"] == "random"]
+    df_random_agents = df_agents.loc[df_agents["persona_id"].isin(df_random_human["persona_id"])]
+    df_random_strength_stats = _calculate_strength_stats(df_random_human, df_random_agents, df_human_games, df_agent_games)
+    df_random_partial_strength_stats = _calculate_partial_strength_stats(df_random_human, df_random_agents)
+
     # Mean strength of the base agent and the persona agents.
     condition_strengths = {}
 
@@ -184,6 +190,14 @@ def run_evaluation() -> None:
     # Partial rank correlation of each strength metric.
     df_partial_strength_stats.to_csv(config.SKILL_PARTIAL_STRENGTH_STATS_PATH, index=False)
     logging.info("Successfully saved skill partial strength stats to %s", config.SKILL_PARTIAL_STRENGTH_STATS_PATH)
+
+    # Rank correlation and reliability of each strength metric on the random personas.
+    df_random_strength_stats.to_csv(config.SKILL_RANDOM_STRENGTH_STATS_PATH, index=False)
+    logging.info("Successfully saved skill random strength stats to %s", config.SKILL_RANDOM_STRENGTH_STATS_PATH)
+
+    # Partial rank correlation of each strength metric on the random personas.
+    df_random_partial_strength_stats.to_csv(config.SKILL_RANDOM_PARTIAL_STRENGTH_STATS_PATH, index=False)
+    logging.info("Successfully saved skill random partial strength stats to %s", config.SKILL_RANDOM_PARTIAL_STRENGTH_STATS_PATH)
 
 
 if __name__ == "__main__":

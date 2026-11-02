@@ -201,6 +201,8 @@ SKILL_HUMAN_STRENGTH_PATH = RESULTS_SKILL_TABLES_DIR / "skill_human_strength.csv
 SKILL_AGENT_STRENGTH_PATH = RESULTS_SKILL_TABLES_DIR / "skill_agent_strength.csv"
 SKILL_STRENGTH_STATS_PATH = RESULTS_SKILL_TABLES_DIR / "skill_strength_stats.csv"
 SKILL_PARTIAL_STRENGTH_STATS_PATH = RESULTS_SKILL_TABLES_DIR / "skill_partial_strength_stats.csv"
+SKILL_RANDOM_STRENGTH_STATS_PATH = RESULTS_SKILL_TABLES_DIR / "skill_random_strength_stats.csv"
+SKILL_RANDOM_PARTIAL_STRENGTH_STATS_PATH = RESULTS_SKILL_TABLES_DIR / "skill_random_partial_strength_stats.csv"
 
 # Skill Figures
 SKILL_STRENGTH_SCATTER_PLOT_PATH = RESULTS_SKILL_FIGURES_DIR / "{match}_{method}_skill_strength_scatter_plot.png"
