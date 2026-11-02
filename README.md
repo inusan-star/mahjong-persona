@@ -141,6 +141,7 @@ mahjong-persona/
 │   │   │       ├── reproduction_environment_shift.csv                # Mean differences, PC contributions, and p-values of each metric between the matches in each method.
 │   │   │       ├── reproduction_human_metrics.csv                    # Process metrics and style positions of each persona and the base population.
 │   │   │       ├── reproduction_metric_stats.csv                     # Rank correlations, p-values, spread ratios, and split-half reliabilities of each metric in each match and method.
+│   │   │       ├── reproduction_random_metric_stats.csv              # Rank correlations, p-values, spread ratios, and split-half reliabilities of each metric in each match and method on the random personas.
 │   │   │       └── reproduction_style_distance.csv                   # Style space distances from each persona to the base population and agents.
 │   │   └── skill/
 │   │       ├── figures/                                              # [evaluation_visualizer.py]

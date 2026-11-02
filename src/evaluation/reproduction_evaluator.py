@@ -379,6 +379,16 @@ def run_evaluation() -> None:
     common_offsets, offset_distance_comparisons = _compare_offset_distance(df_personas, df_agents)
     df_cluster_agreement = _calculate_cluster_agreement(df_personas, df_agents)
 
+    # Recalculate the rank correlations on the random personas.
+    is_random = (df_personas["selection_category"] == "random").to_numpy()
+    df_random_agents = df_persona_agents.loc[df_persona_agents["persona_id"].isin(df_personas.index[is_random])]
+    df_random_reliability = _calculate_reliability(
+        human_halves[:, :, is_random], agent_halves[:, :, df_random_agents.index], df_random_agents.reset_index(drop=True)
+    )
+    df_random_metric_stats = _calculate_metric_stats(df_personas.loc[is_random], df_agents).merge(
+        df_random_reliability, on=["match", "method", "metric"]
+    )
+
     # Test the distance to the persona against the base agent.
     noise_floors = _calculate_noise_floor(persona_ids, human_halves, agent_halves, df_persona_agents)
     distance_comparisons = {
@@ -433,6 +443,10 @@ def run_evaluation() -> None:
     # Rank correlation, spread ratio, and reliability of each metric.
     df_metric_stats.to_csv(config.REPRODUCTION_METRIC_STATS_PATH, index=False)
     logging.info("Successfully saved reproduction metric stats to %s", config.REPRODUCTION_METRIC_STATS_PATH)
+
+    # Rank correlation, spread ratio, and reliability of each metric on the random personas.
+    df_random_metric_stats.to_csv(config.REPRODUCTION_RANDOM_METRIC_STATS_PATH, index=False)
+    logging.info("Successfully saved reproduction random metric stats to %s", config.REPRODUCTION_RANDOM_METRIC_STATS_PATH)
 
     # Style space distance of each persona.
     df_distance.to_csv(config.REPRODUCTION_STYLE_DISTANCE_PATH, index=False)
