@@ -124,6 +124,7 @@ mahjong-persona/
 │   │   │       ├── imitation_cross_persona_perplexity.csv            # Test perplexity of each model and persona.
 │   │   │       ├── imitation_model_comparison.csv                    # Test perplexity of the base, other, and own models of each persona.
 │   │   │       ├── imitation_persona_stats.csv                       # Test accuracy and perplexity of each persona.
+│   │   │       ├── imitation_random_stylometry_accuracy.csv          # Stylometry accuracy of each method and game count on the random personas.
 │   │   │       └── imitation_stylometry_accuracy.csv                 # Stylometry accuracy of each method and game count.
 │   │   ├── reproduction/
 │   │   │   ├── figures/                                              # [evaluation_visualizer.py]

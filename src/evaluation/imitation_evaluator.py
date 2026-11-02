@@ -191,8 +191,8 @@ def _calculate_model_comparison(df_cross: pd.DataFrame, persona_ids: list[str]) 
     return pd.concat(frames, ignore_index=True)
 
 
-def _calculate_stylometry_accuracy(df_games: pd.DataFrame, persona_ids: list[str]) -> pd.DataFrame:
-    """Calculate the stylometry accuracy over the numbers of games."""
+def _calculate_stylometry_accuracy(df_games: pd.DataFrame, persona_ids: list[str], target_persona_ids: list[str]) -> pd.DataFrame:
+    """Calculate the stylometry accuracy of the target personas over the numbers of games."""
     rows = []
 
     for method in config.FINETUNE_METHODS_MAPPING:
@@ -200,6 +200,9 @@ def _calculate_stylometry_accuracy(df_games: pd.DataFrame, persona_ids: list[str
         correct_ratios: dict[int, list[float]] = {game_count: [] for game_count in config.STYLOMETRY_GAME_COUNTS}
 
         for persona_index, persona_id in enumerate(persona_ids):
+            if persona_id not in target_persona_ids:
+                continue
+
             # Arrange the game losses of each model.
             game_losses = persona_groups[persona_id].pivot(index="game_index", columns="model_persona_id", values="loss_sum")[persona_ids].to_numpy()
             game_order = np.random.default_rng((config.RANDOM_SEED, persona_index)).permutation(len(game_losses))
@@ -247,7 +250,11 @@ def run_evaluation(device: torch.device) -> None:
     df_category_accuracy = _calculate_category_accuracy(category_frames)
     df_cross = _calculate_cross_persona_perplexity(df_games)
     df_model_comparison = _calculate_model_comparison(df_cross, persona_ids)
-    df_stylometry = _calculate_stylometry_accuracy(df_games, persona_ids)
+    df_stylometry = _calculate_stylometry_accuracy(df_games, persona_ids, persona_ids)
+
+    # Recalculate the stylometry accuracy on the random personas.
+    random_persona_ids = df_persona_stats.loc[df_persona_stats["selection_category"] == "random", "persona_id"].tolist()
+    df_random_stylometry = _calculate_stylometry_accuracy(df_games, persona_ids, random_persona_ids)
 
     # Test the changes from the base model.
     base_comparisons = {
@@ -327,6 +334,10 @@ def run_evaluation(device: torch.device) -> None:
     # Stylometry accuracy of each method and game count.
     df_stylometry.to_csv(config.IMITATION_STYLOMETRY_ACCURACY_PATH, index=False)
     logging.info("Successfully saved imitation stylometry accuracy to %s", config.IMITATION_STYLOMETRY_ACCURACY_PATH)
+
+    # Stylometry accuracy of the random personas.
+    df_random_stylometry.to_csv(config.IMITATION_RANDOM_STYLOMETRY_ACCURACY_PATH, index=False)
+    logging.info("Successfully saved imitation random stylometry accuracy to %s", config.IMITATION_RANDOM_STYLOMETRY_ACCURACY_PATH)
 
 
 if __name__ == "__main__":
