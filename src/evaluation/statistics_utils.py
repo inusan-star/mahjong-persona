@@ -26,6 +26,22 @@ def spearman_test(x: np.ndarray, y: np.ndarray) -> dict:
     return {"correlation": float(result.statistic), "p_value": float(result.pvalue)}
 
 
+def partial_spearman_test(x: np.ndarray, y: np.ndarray, covariates: np.ndarray) -> dict:
+    """Test the Spearman partial rank correlation."""
+    ranks = stats.rankdata(np.column_stack([x, y, covariates]), axis=0)
+
+    # Correlate the residuals after regressing on the covariates.
+    design = np.column_stack([np.ones(len(ranks)), ranks[:, 2:]])
+    residuals = ranks[:, :2] - design @ np.linalg.lstsq(design, ranks[:, :2], rcond=None)[0]
+    correlation = float(np.corrcoef(residuals, rowvar=False)[0, 1])
+
+    # Reduce the degrees of freedom by the covariates.
+    dof = len(ranks) - 2 - covariates.shape[1]
+    t_statistic = correlation * np.sqrt(dof / (1 - correlation**2))
+
+    return {"correlation": correlation, "p_value": float(2 * stats.t.sf(abs(t_statistic), dof))}
+
+
 def adjust_holm(p_values: list[float]) -> list[float]:
     """Adjust p-values by the Holm method."""
     order = np.argsort(p_values)

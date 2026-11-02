@@ -9,7 +9,7 @@ import pandas as pd
 import src.config as config
 import src.db.db_query as query
 from src.evaluation.reproduction_evaluator import _iterate_conditions
-from src.evaluation.statistics_utils import adjust_holm, spearman_test, split_half_reliability, split_half_statistics
+from src.evaluation.statistics_utils import adjust_holm, partial_spearman_test, spearman_test, split_half_reliability, split_half_statistics
 import src.utils as utils
 
 
@@ -94,6 +94,36 @@ def _calculate_strength_stats(
     return df
 
 
+def _calculate_partial_strength_stats(df_human: pd.DataFrame, df_agents: pd.DataFrame) -> pd.DataFrame:
+    """Calculate the partial rank correlation of each strength metric given the style position."""
+    df_personas = df_human.set_index("persona_id")
+    df_pca = pd.read_parquet(config.PCA_FEATURES_PATH).set_index("player_name")
+    human_positions = df_pca.loc[df_personas["player_name"], ["pc_1", "pc_2"]].to_numpy(dtype=float)
+    rows = []
+
+    for match, method, df_condition in _iterate_conditions(df_agents):
+        df_condition = df_condition.set_index("persona_id").loc[df_personas.index]
+
+        for metric in config.STRENGTH_METRICS_MAPPING:
+            correlation = partial_spearman_test(
+                df_personas[metric].to_numpy(dtype=float), df_condition[metric].to_numpy(dtype=float), human_positions
+            )
+            rows.append(
+                {
+                    "match": match,
+                    "method": method,
+                    "metric": metric,
+                    "partial_correlation": correlation["correlation"],
+                    "p_value": correlation["p_value"],
+                }
+            )
+
+    df = pd.DataFrame(rows)
+    df.insert(5, "holm_p_value", np.array(adjust_holm(df["p_value"].tolist())))
+
+    return df
+
+
 def run_evaluation() -> None:
     """Evaluate the strength transfer."""
     logging.info("Starting skill evaluation...")
@@ -114,6 +144,7 @@ def run_evaluation() -> None:
 
     # Analysis execution.
     df_strength_stats = _calculate_strength_stats(df_human, df_agents, df_human_games, df_agent_games)
+    df_partial_strength_stats = _calculate_partial_strength_stats(df_human, df_agents)
 
     # Mean strength of the base agent and the persona agents.
     condition_strengths = {}
@@ -149,6 +180,10 @@ def run_evaluation() -> None:
     # Rank correlation and reliability of each strength metric.
     df_strength_stats.to_csv(config.SKILL_STRENGTH_STATS_PATH, index=False)
     logging.info("Successfully saved skill strength stats to %s", config.SKILL_STRENGTH_STATS_PATH)
+
+    # Partial rank correlation of each strength metric.
+    df_partial_strength_stats.to_csv(config.SKILL_PARTIAL_STRENGTH_STATS_PATH, index=False)
+    logging.info("Successfully saved skill partial strength stats to %s", config.SKILL_PARTIAL_STRENGTH_STATS_PATH)
 
 
 if __name__ == "__main__":

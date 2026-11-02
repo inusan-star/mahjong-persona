@@ -148,6 +148,7 @@ mahjong-persona/
 │   │       └── tables/                                               # [skill_evaluator.py]
 │   │           ├── skill_agent_strength.csv                          # Game counts, average ranks, and average final scores of each agent in each match and method.
 │   │           ├── skill_human_strength.csv                          # Game counts, average ranks, and average final scores of each persona.
+│   │           ├── skill_partial_strength_stats.csv                  # Partial rank correlations and p-values of each strength metric given style positions in each match and method.
 │   │           └── skill_strength_stats.csv                          # Rank correlations, p-values, and split-half reliabilities of each strength metric in each match and method.
 │   └── model/
 │       ├── figures/                                                  # [model_visualizer.py]
