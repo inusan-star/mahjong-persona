@@ -110,7 +110,7 @@ def plot_finetune_dataset_category_distribution() -> None:
     ax.boxplot(persona_ratios, positions=positions, widths=0.5, tick_labels=labels)
 
     # Plot population line.
-    ax.axhline(y=1.0, color="red", linestyle="--", label="Base Population")
+    ax.axhline(y=1.0, color="black", linestyle="--", label="Base Population")
 
     # Configure axes.
     ax.set_title("Persona Action Category Distribution")
