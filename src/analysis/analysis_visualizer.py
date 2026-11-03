@@ -84,7 +84,6 @@ def plot_volume_filtering_stats() -> None:
     )
 
     # Set legend.
-    ax.set_title("Player Count vs. Round Threshold")
     ax.legend()
 
     # Save plot.
@@ -143,7 +142,6 @@ def plot_pca_variance_stats() -> None:
     )
 
     # Set legends.
-    fig.suptitle("PCA Explained Variance Ratio")
     lines_1, labels_1 = ax1.get_legend_handles_labels()
     lines_2, labels_2 = ax2.get_legend_handles_labels()
     ax1.legend(lines_1 + lines_2, labels_1 + labels_2, loc="center right")
@@ -173,7 +171,6 @@ def plot_pca_factor_loadings() -> None:
     ax.axvline(x=0, color="black", linewidth=1.5, linestyle="--", alpha=0.6)
 
     # Configure axes.
-    ax.set_title("PCA Loadings")
     ax.set_xlabel("Loading (Eigenvector Coefficient)")
     ax.set_ylabel("Process Metrics")
     ax.legend(title="Principal Component")
@@ -210,7 +207,6 @@ def plot_gmm_evaluation_stats() -> None:
     )
 
     # Configure axes.
-    ax.set_title("GMM Model Selection")
     ax.set_xlabel("Number of Components")
     ax.set_ylabel("Criterion Score")
     ax.set_xticks(df["component_count"])
@@ -266,7 +262,6 @@ def plot_gmm_clusters_scatter() -> None:
         ax.scatter(gmm.means_[cluster_id][0], gmm.means_[cluster_id][1], s=200, color=color, marker="X", edgecolors="black", linewidths=1.5, zorder=5)
 
     # Configure axes.
-    ax.set_title("GMM Clusters in PCA Space")
     ax.set_xlabel("Principal Component 1")
     ax.set_ylabel("Principal Component 2")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=2)
@@ -327,7 +322,6 @@ def plot_gmm_cluster_original_metrics() -> None:
         ax.plot(angles, values, color=color, label=f"Cluster {cluster_id}")
 
     # Configure axes.
-    ax.set_title("Normalized Process Metrics of Clusters", y=1.1)
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=3)
 
     # Save plot.
@@ -365,7 +359,6 @@ def _plot_cluster_strength(column: str, metric: str, theoretical_average: float,
 
     # Configure axes.
     ax.margins(x=0.15, y=0.2)
-    ax.set_title(f"Cluster {title} with 95% Confidence Intervals")
     ax.set_ylabel(title)
     ax.legend()
 
@@ -407,7 +400,6 @@ def _plot_cluster_matchup(
             ax.text(j, i, value_format.format(value), ha="center", va="center", color=text_color)
 
     # Configure axes.
-    ax.set_title(f"Cluster Matchup {title}")
     ax.set_xlabel("Opponent Cluster")
     ax.set_ylabel("Target Cluster")
     ax.set_xticks(np.arange(len(cluster_labels)))
@@ -506,7 +498,6 @@ def plot_external_player_cluster_assignments() -> None:
         )
 
     # Configure axes.
-    ax.set_title("External Player Cluster Assignments in PCA Space")
     ax.set_xlabel("Principal Component 1")
     ax.set_ylabel("Principal Component 2")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=4)
@@ -538,7 +529,6 @@ def plot_external_player_period_cluster_distribution() -> None:
     pivot_df.plot(kind="bar", stacked=True, ax=ax, color=colors, alpha=0.8, edgecolor="white")
 
     # Configure axes.
-    ax.set_title("External Player Period Cluster Distribution")
     ax.set_xlabel("Period")
     ax.set_ylabel("Player Ratio")
     ax.set_ylim(0, 1.0)
@@ -584,7 +574,6 @@ def plot_external_player_cluster_stability() -> None:
     )
 
     # Configure axes.
-    ax.set_title("External Player Cluster Stability (Players with 2+ Periods)")
     ax.set_xlabel("Mode Cluster Ratio")
     ax.set_ylabel("Player Count")
     ax.set_xlim(0, 1.0)
@@ -707,7 +696,6 @@ def plot_target_personas() -> None:
     )
 
     # Configure axes.
-    ax.set_title("Target Personas in PCA Space")
     ax.set_xlabel("Principal Component 1")
     ax.set_ylabel("Principal Component 2")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=3, fontsize=11)

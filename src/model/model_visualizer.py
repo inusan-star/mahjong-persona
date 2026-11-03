@@ -43,7 +43,6 @@ def _plot_base_training_history(metric: str, title: str, plot_path: Path) -> Non
     ax.axvline(x=summary["best_epoch"], color="magenta", linestyle="--", label="Best Epoch")
 
     # Configure axes.
-    ax.set_title(f"Base Model Training {title}")
     ax.set_xlabel("Epoch")
     ax.set_ylabel(title)
     ax.xaxis.set_major_locator(MaxNLocator(integer=True))
@@ -98,7 +97,6 @@ def _plot_finetune_training_history(metric: str, title: str, plot_path: Path) ->
     axes[0].set_ylabel(f"Valid {title} Change")
 
     # Configure layout.
-    fig.suptitle(f"Fine-tuning Training {title} History")
     fig.tight_layout()
 
     # Save plot.
@@ -142,7 +140,6 @@ def plot_base_training_action_accuracy() -> None:
         ax.axvline(x=boundary, color="white", linewidth=2)
 
     # Configure axes.
-    ax.set_title("Base Model Test Accuracy of Tile Actions")
     ax.set_xlabel("Tile Type (Lowest Tile for Chi)")
     ax.set_ylabel("Action Type")
     ax.set_xticks(np.arange(len(config.TILE_TYPE_NAMES)))
@@ -178,7 +175,6 @@ def plot_base_training_category_accuracy() -> None:
     ax.axhline(y=summary["test_accuracy"], color="magenta", linestyle="--", label="Overall Accuracy")
 
     # Configure axes.
-    ax.set_title("Base Model Test Accuracy by Action Category")
     ax.set_xlabel("Action Category")
     ax.set_ylabel("Test Accuracy")
     ax.set_ylim(0, 1.15)
@@ -234,7 +230,6 @@ def plot_finetune_training_accuracy_scatter() -> None:
     ax.set_xlim(limits)
     ax.set_ylim(limits)
     ax.set_aspect("equal")
-    ax.set_title("Test Accuracy per Persona")
     ax.set_xlabel("Base Model Test Accuracy")
     ax.set_ylabel("Fine-tuned Model Test Accuracy")
     ax.legend()
@@ -268,7 +263,6 @@ def plot_finetune_training_best_epoch() -> None:
     )
 
     # Configure axes.
-    ax.set_title("Best Epoch per Persona")
     ax.set_xlabel("Best Epoch")
     ax.set_ylabel("Persona Count")
     ax.xaxis.set_major_locator(MaxNLocator(integer=True))
@@ -309,7 +303,6 @@ def plot_finetune_training_category_accuracy() -> None:
         ax.bar(positions + (i - 1) * bar_width, accuracy.reindex(categories), width=bar_width, color=color, label=label)
 
     # Configure axes.
-    ax.set_title("Persona Test Accuracy by Action Category")
     ax.set_xlabel("Action Category")
     ax.set_ylabel("Test Accuracy")
     ax.set_ylim(0, 1.15)

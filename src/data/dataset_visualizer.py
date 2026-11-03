@@ -44,7 +44,6 @@ def plot_base_dataset_action_distribution() -> None:
         ax.axvline(x=boundary, color="white", linewidth=2)
 
     # Configure axes.
-    ax.set_title("Base Dataset Tile Action Distribution")
     ax.set_xlabel("Tile Type (Lowest Tile for Chi)")
     ax.set_ylabel("Action Type")
     ax.set_xticks(np.arange(len(config.TILE_TYPE_NAMES)))
@@ -77,7 +76,6 @@ def plot_base_dataset_category_distribution() -> None:
         ax.bar(positions + (i - 1.5) * bar_width, df[f"{split_name}_ratio"], width=bar_width, label=split_name.title())
 
     # Configure axes.
-    ax.set_title("Base Dataset Action Category Distribution")
     ax.set_xlabel("Action Category")
     ax.set_ylabel("Ratio")
     ax.set_yscale("log")
@@ -121,7 +119,6 @@ def plot_finetune_dataset_category_distribution() -> None:
     ax.axhline(y=1.0, color="magenta", linestyle="--", label="Base Population")
 
     # Configure axes.
-    ax.set_title("Persona Action Category Distribution")
     ax.set_xlabel("Action Category")
     ax.set_ylabel("Ratio to Base Population")
     plt.setp(ax.get_xticklabels(), rotation=30, ha="right")
@@ -150,7 +147,6 @@ def plot_finetune_dataset_sample_count() -> None:
     ax.hist(df["train_sample_count"] / 1000, bins=15, alpha=0.7, edgecolor="black")
 
     # Configure axes.
-    ax.set_title("Train Samples per Persona")
     ax.set_xlabel("Train Sample Count (Thousands)")
     ax.set_ylabel("Persona Count")
 
@@ -182,7 +178,6 @@ def plot_finetune_dataset_deviation() -> None:
     )
 
     # Configure axes.
-    ax.set_title("Action Distribution Deviation")
     ax.set_ylabel("Total Variation Distance")
 
     # Save plot.

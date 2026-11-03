@@ -63,7 +63,6 @@ def _plot_imitation_cross_persona_perplexity(method: str) -> None:
 
     # Configure axes.
     centers = np.cumsum(group_counts) - group_counts / 2 - 0.5
-    ax.set_title(f"Cross-persona Test Perplexity ({config.FINETUNE_METHODS_MAPPING[method]})")
     ax.set_xlabel("Test Persona")
     ax.set_ylabel("Model Persona")
     ax.set_xticks(centers)
@@ -119,7 +118,6 @@ def plot_imitation_model_comparison() -> None:
         box["boxes"][0].set_label(label)
 
     # Configure axes.
-    ax.set_title("Test Perplexity per Persona")
     ax.set_xlabel("Model")
     ax.set_ylabel("Test Perplexity")
     ax.set_xticks([0, 1, 2])
@@ -154,7 +152,6 @@ def plot_imitation_stylometry_accuracy() -> None:
     ax.axhline(y=chance_accuracy, color="magenta", linestyle=":", label=f"Chance ({chance_accuracy:.0%})")
 
     # Configure axes.
-    ax.set_title("Stylometry Accuracy")
     ax.set_xlabel("Number of Games")
     ax.set_ylabel("Accuracy")
     ax.set_xscale("log")
@@ -228,8 +225,6 @@ def _plot_reproduction_metric_scatter(match: str, method: str) -> None:
             transform=ax.transAxes,
             va="top",
         )
-
-    fig.suptitle(f"Process Metrics of Personas and Agents ({config.MATCH_TARGETS_MAPPING[match]}, {config.FINETUNE_METHODS_MAPPING[method]})")
 
     # Save plot.
     plot_path = Path(str(config.REPRODUCTION_METRIC_SCATTER_PLOT_PATH).format(match=match, method=method))
@@ -324,7 +319,6 @@ def _plot_reproduction_style_space(match: str, method: str) -> None:
     ax.scatter(*df_condition.loc["base", ["pc_1", "pc_2"]], s=120, marker="D", facecolors="white", edgecolors="black", label="Base Agent", zorder=5)
 
     # Configure axes.
-    ax.set_title(f"Personas and Agents in PCA Space ({config.MATCH_TARGETS_MAPPING[match]}, {config.FINETUNE_METHODS_MAPPING[method]})")
     ax.set_xlabel("Principal Component 1")
     ax.set_ylabel("Principal Component 2")
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=3, fontsize=11)
@@ -367,7 +361,6 @@ def plot_reproduction_spread_ratio() -> None:
     ax.axvline(x=1.0, color="black", linestyle="--", linewidth=1.5)
 
     # Configure axes.
-    ax.set_title("Spread Ratio of Agents to Personas")
     ax.set_xlabel("Spread Ratio (Agent SD / Persona SD)")
     ax.set_yticks(np.arange(len(metrics)))
     ax.set_yticklabels(labels)
@@ -410,7 +403,6 @@ def plot_reproduction_style_distance() -> None:
         )
 
     # Configure axes.
-    ax.set_title("PCA Space Distance to Personas")
     ax.set_ylabel("Distance to Persona")
     ax.set_xticks([i * 3 + 0.5 for i in range(len(conditions))])
     ax.set_xticklabels([f"{config.MATCH_TARGETS_MAPPING[match]}\n{config.FINETUNE_METHODS_MAPPING[method]}" for match, method in conditions])
@@ -461,7 +453,6 @@ def plot_reproduction_cluster_agreement() -> None:
         )
 
     # Configure axes.
-    ax.set_title("Cluster Agreement with Personas")
     ax.set_xlabel("Selection Group")
     ax.set_ylabel("Cluster Agreement")
     ax.set_xticks(np.arange(len(groups)))
@@ -542,7 +533,6 @@ def _plot_skill_strength_scatter(match: str, method: str) -> None:
             va="top",
         )
 
-    fig.suptitle(f"Strength of Personas and Agents ({config.MATCH_TARGETS_MAPPING[match]}, {config.FINETUNE_METHODS_MAPPING[method]})")
     handles, labels = axes.flat[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.0))
 
@@ -658,8 +648,6 @@ def _plot_case_decision_difference(persona_id: str) -> None:
         ax.barh(positions + offsets, df_probabilities[model_persona_id], height=bar_height, color=color, label=label)
 
     # Configure axes.
-    cluster_id = summary["representatives"][persona_id]["cluster_id"]
-    ax.set_title(f"Largest Own-model Margin: Cluster {cluster_id} Representative")
     ax.set_xlabel("Probability")
     ax.set_xlim(0, 1)
     ax.set_yticks(positions)
@@ -728,7 +716,6 @@ def _plot_case_style_radar(persona_id: str) -> None:
     ax.set_xticks(angles[:-1])
     ax.set_xticklabels([config.PROCESS_METRICS_MAPPING[metric] for metric in metrics])
     ax.tick_params(axis="x", pad=8)
-    ax.set_title(f"Process Metrics: Cluster {cluster_id} Representative", y=1.1)
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=3)
 
     # Align the metric names outward from the circle.
