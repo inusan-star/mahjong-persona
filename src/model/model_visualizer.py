@@ -40,7 +40,7 @@ def _plot_base_training_history(metric: str, title: str, plot_path: Path) -> Non
     ax.plot(df["epoch"], df[f"valid_{metric}"], marker="s", label="Valid")
 
     # Plot best epoch line.
-    ax.axvline(x=summary["best_epoch"], color="black", linestyle="--", label="Best Epoch")
+    ax.axvline(x=summary["best_epoch"], color="magenta", linestyle="--", label="Best Epoch")
 
     # Configure axes.
     ax.set_title(f"Base Model Training {title}")
@@ -87,7 +87,7 @@ def _plot_finetune_training_history(metric: str, title: str, plot_path: Path) ->
             )
 
         # Plot base model line.
-        ax.axhline(y=0, color="black", linestyle="--", label="Base Model")
+        ax.axhline(y=0, color="magenta", linestyle="--", label="Base Model")
 
         # Configure axes.
         ax.set_title(config.FINETUNE_METHODS_MAPPING[method])
@@ -175,7 +175,7 @@ def plot_base_training_category_accuracy() -> None:
     ax.bar_label(bars, fmt="%.3f", fontsize=10)
 
     # Plot overall accuracy line.
-    ax.axhline(y=summary["test_accuracy"], color="black", linestyle="--", label="Overall Accuracy")
+    ax.axhline(y=summary["test_accuracy"], color="magenta", linestyle="--", label="Overall Accuracy")
 
     # Configure axes.
     ax.set_title("Base Model Test Accuracy by Action Category")

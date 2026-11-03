@@ -141,7 +141,7 @@ def plot_imitation_stylometry_accuracy() -> None:
 
     # Plot chance line.
     chance_accuracy = summary["stylometry_chance_accuracy"]
-    ax.axhline(y=chance_accuracy, color="black", linestyle=":", label=f"Chance ({chance_accuracy:.0%})")
+    ax.axhline(y=chance_accuracy, color="magenta", linestyle=":", label=f"Chance ({chance_accuracy:.0%})")
 
     # Configure axes.
     ax.set_title("Stylometry Accuracy")
@@ -393,7 +393,7 @@ def plot_reproduction_style_distance() -> None:
             comparisons[f"{match}_{method}"]["noise_floor"],
             i * 3 - 0.5,
             i * 3 + 1.5,
-            color="black",
+            color="magenta",
             linestyle="--",
             linewidth=1.5,
             label="Noise Floor" if i == 0 else "_nolegend_",
@@ -516,7 +516,7 @@ def _plot_skill_strength_scatter(match: str, method: str) -> None:
         upper = max(df_human[metric].max(), df_persona_agents[metric].max(), base_value)
         margin = (upper - lower) * 0.05
         ax.plot([lower - margin, upper + margin], [lower - margin, upper + margin], color="black", linestyle="--", linewidth=1.5)
-        ax.axhline(y=base_value, color="black", linestyle=":", linewidth=2, label="Base Agent")
+        ax.axhline(y=base_value, color="magenta", linestyle=":", linewidth=2, label="Base Agent")
 
         # Configure axes.
         ax.set_title(label)

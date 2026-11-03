@@ -107,10 +107,18 @@ def plot_finetune_dataset_category_distribution() -> None:
     positions = np.arange(len(categories))
 
     # Plot box plot.
-    ax.boxplot(persona_ratios, positions=positions, widths=0.5, tick_labels=labels)
+    ax.boxplot(
+        persona_ratios,
+        positions=positions,
+        widths=0.5,
+        tick_labels=labels,
+        patch_artist=True,
+        boxprops={"facecolor": "C0", "alpha": 0.7},
+        medianprops={"color": "black"},
+    )
 
     # Plot population line.
-    ax.axhline(y=1.0, color="black", linestyle="--", label="Base Population")
+    ax.axhline(y=1.0, color="magenta", linestyle="--", label="Base Population")
 
     # Configure axes.
     ax.set_title("Persona Action Category Distribution")
@@ -168,6 +176,9 @@ def plot_finetune_dataset_deviation() -> None:
         [df[f"{comparison_name}_total_variation_distance"] for comparison_name in comparison_names],
         tick_labels=["Sampled vs. All Games", "Valid vs. Train", "Test vs. Train"],
         widths=0.5,
+        patch_artist=True,
+        boxprops={"facecolor": "C0", "alpha": 0.7},
+        medianprops={"color": "black"},
     )
 
     # Configure axes.

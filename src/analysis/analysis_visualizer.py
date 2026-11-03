@@ -62,7 +62,7 @@ def plot_volume_filtering_stats() -> None:
     # Plot threshold line.
     ax.axvline(
         x=config.MIN_ROUNDS_THRESHOLD,
-        color="black",
+        color="magenta",
         linestyle="--",
         label="Selected Threshold",
     )
@@ -121,7 +121,7 @@ def plot_pca_variance_stats() -> None:
     # Plot threshold line.
     ax1.axvline(
         x=config.OPTIMAL_PCA_COMPONENTS - 1,
-        color="black",
+        color="magenta",
         linestyle="--",
         label="Selected Components",
     )
@@ -188,7 +188,7 @@ def plot_gmm_evaluation_stats() -> None:
     # Plot threshold line.
     ax.axvline(
         x=selected_component_count,
-        color="black",
+        color="magenta",
         linestyle="--",
         label="Selected Components",
     )
@@ -304,7 +304,7 @@ def plot_gmm_cluster_original_metrics() -> None:
     ax.plot(
         angles,
         overall_values,
-        color="black",
+        color="magenta",
         linestyle="--",
         linewidth=3,
         label="Overall Average",
@@ -351,7 +351,7 @@ def _plot_cluster_strength(column: str, metric: str, theoretical_average: float,
         ax.annotate(value_format.format(value), xy=(i, value + error), xytext=(0, 5), textcoords="offset points", ha="center", va="bottom")
 
     # Plot theoretical average line.
-    ax.axhline(y=theoretical_average, color="black", linestyle="--", linewidth=2, label="Theoretical Average")
+    ax.axhline(y=theoretical_average, color="magenta", linestyle="--", linewidth=2, label="Theoretical Average")
 
     # Configure axes.
     ax.margins(x=0.15, y=0.2)
@@ -568,7 +568,7 @@ def plot_external_player_cluster_stability() -> None:
     mean_ratio = float(df_multi["mode_cluster_ratio"].mean()) if not df_multi.empty else 0.0
     ax.axvline(
         x=mean_ratio,
-        color="black",
+        color="magenta",
         linestyle="--",
         label="Mean Mode Cluster Ratio",
     )
