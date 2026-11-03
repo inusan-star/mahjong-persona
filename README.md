@@ -58,20 +58,20 @@ mahjong-persona/
 ├── results/
 │   ├── analysis/
 │   │   ├── figures/                                                  # [analysis_visualizer.py]
-│   │   │   ├── cluster_matchup_rank_plot.png                         # Heatmap of average rank against opponent clusters.
-│   │   │   ├── cluster_matchup_score_plot.png                        # Heatmap of average final score against opponent clusters.
-│   │   │   ├── cluster_strength_rank_plot.png                        # Error bar plot of average rank of each cluster.
-│   │   │   ├── cluster_strength_score_plot.png                       # Error bar plot of average final score of each cluster.
-│   │   │   ├── external_player_cluster_assignments_plot.png          # Scatter plot of external players over Tenhou GMM ellipses.
-│   │   │   ├── external_player_cluster_stability_plot.png            # Histogram of mode cluster ratios of each player.
-│   │   │   ├── external_player_period_cluster_distribution_plot.png  # Stacked bar chart of cluster ratios of each period.
-│   │   │   ├── gmm_cluster_original_metrics_plot.png                 # Radar chart of normalized process metrics of each cluster.
-│   │   │   ├── gmm_clusters_scatter_plot.png                         # Scatter plot of GMM clusters in PCA space.
-│   │   │   ├── gmm_evaluation_stats_plot.png                         # Line plot of AIC and BIC over component counts.
-│   │   │   ├── pca_factor_loadings_plot.png                          # Bar chart of PCA loadings of process metrics.
-│   │   │   ├── pca_variance_stats_plot.png                           # Bar and line chart of explained variance ratios.
-│   │   │   ├── target_personas_plot.png                              # Scatter plot of the selected pure, hybrid, and random personas.
-│   │   │   └── volume_filtering_stats_plot.png                       # Line plot of player counts over round thresholds.
+│   │   │   ├── cluster_matchup_rank_plot.pdf                         # Heatmap of average rank against opponent clusters.
+│   │   │   ├── cluster_matchup_score_plot.pdf                        # Heatmap of average final score against opponent clusters.
+│   │   │   ├── cluster_strength_rank_plot.pdf                        # Error bar plot of average rank of each cluster.
+│   │   │   ├── cluster_strength_score_plot.pdf                       # Error bar plot of average final score of each cluster.
+│   │   │   ├── external_player_cluster_assignments_plot.pdf          # Scatter plot of external players over Tenhou GMM ellipses.
+│   │   │   ├── external_player_cluster_stability_plot.pdf            # Histogram of mode cluster ratios of each player.
+│   │   │   ├── external_player_period_cluster_distribution_plot.pdf  # Stacked bar chart of cluster ratios of each period.
+│   │   │   ├── gmm_cluster_original_metrics_plot.pdf                 # Radar chart of normalized process metrics of each cluster.
+│   │   │   ├── gmm_clusters_scatter_plot.pdf                         # Scatter plot of GMM clusters in PCA space.
+│   │   │   ├── gmm_evaluation_stats_plot.pdf                         # Line plot of AIC and BIC over component counts.
+│   │   │   ├── pca_factor_loadings_plot.pdf                          # Bar chart of PCA loadings of process metrics.
+│   │   │   ├── pca_variance_stats_plot.pdf                           # Bar and line chart of explained variance ratios.
+│   │   │   ├── target_personas_plot.pdf                              # Scatter plot of the selected pure, hybrid, and random personas.
+│   │   │   └── volume_filtering_stats_plot.pdf                       # Line plot of player counts over round thresholds.
 │   │   ├── summaries/
 │   │   │   ├── cluster_strength_significance_summary.json            # [strength_evaluator.py] ANOVA results, effect sizes, and confidence intervals of cluster strength.
 │   │   │   ├── clustering_features_summary.json                      # [style_clusterer.py] GMM selection results and criterion scores.
@@ -95,11 +95,11 @@ mahjong-persona/
 │   │       └── volume_filtering_stats.csv                            # [metrics_calculator.py] Player counts over round thresholds.
 │   ├── data/
 │   │   ├── figures/                                                  # [dataset_visualizer.py]
-│   │   │   ├── base_dataset_action_distribution_plot.png             # Heatmap of the population ratios of tile actions.
-│   │   │   ├── base_dataset_category_distribution_plot.png           # Grouped bar chart of action category ratios of each split.
-│   │   │   ├── finetune_dataset_category_distribution_plot.png       # Box plot of action category ratios relative to the base population.
-│   │   │   ├── finetune_dataset_deviation_plot.png                   # Box plot of distribution deviations.
-│   │   │   └── finetune_dataset_sample_count_plot.png                # Histogram of train sample counts.
+│   │   │   ├── base_dataset_action_distribution_plot.pdf             # Heatmap of the population ratios of tile actions.
+│   │   │   ├── base_dataset_category_distribution_plot.pdf           # Grouped bar chart of action category ratios of each split.
+│   │   │   ├── finetune_dataset_category_distribution_plot.pdf       # Box plot of action category ratios relative to the base population.
+│   │   │   ├── finetune_dataset_deviation_plot.pdf                   # Box plot of distribution deviations.
+│   │   │   └── finetune_dataset_sample_count_plot.pdf                # Histogram of train sample counts.
 │   │   ├── summaries/                                                # [dataset_builder.py]
 │   │   │   ├── base_dataset_summary.json                             # Game exclusion, split sizes, and distribution deviations.
 │   │   │   └── finetune_dataset_summary.json                         # Sample counts and distribution deviations over personas.
@@ -114,17 +114,17 @@ mahjong-persona/
 │   ├── evaluation/
 │   │   ├── case/
 │   │   │   ├── figures/                                              # [evaluation_visualizer.py]
-│   │   │   │   ├── {persona_id}_case_decision_difference_plot.svg    # Board and action probabilities on the decision with the largest own-model margin.
-│   │   │   │   └── {persona_id}_case_style_radar_plot.png            # Radar chart of process metrics of each representative and the agents.
+│   │   │   │   ├── {persona_id}_case_decision_difference_plot.pdf    # Board and action probabilities on the decision with the largest own-model margin.
+│   │   │   │   └── {persona_id}_case_style_radar_plot.pdf            # Radar chart of process metrics of each representative and the agents.
 │   │   │   ├── summaries/                                            # [case_evaluator.py]
 │   │   │   │   └── case_summary.json                                 # Representatives and their selected decisions with observations.
 │   │   │   └── tables/                                               # [case_evaluator.py]
 │   │   │       └── case_decision_difference.csv                      # Action probabilities on the decision with the largest own-model margin.
 │   │   ├── imitation/
 │   │   │   ├── figures/                                              # [evaluation_visualizer.py]
-│   │   │   │   ├── imitation_model_comparison_plot.png               # Box plot of test perplexity of the base, other, and own models.
-│   │   │   │   ├── imitation_stylometry_accuracy_plot.png            # Line plot of stylometry accuracy over game counts.
-│   │   │   │   └── {full,lora}_imitation_cross_persona_perplexity_plot.png  # Heatmap of relative test perplexity of each model and persona.
+│   │   │   │   ├── imitation_model_comparison_plot.pdf               # Box plot of test perplexity of the base, other, and own models.
+│   │   │   │   ├── imitation_stylometry_accuracy_plot.pdf            # Line plot of stylometry accuracy over game counts.
+│   │   │   │   └── {full,lora}_imitation_cross_persona_perplexity_plot.pdf  # Heatmap of relative test perplexity of each model and persona.
 │   │   │   ├── summaries/                                            # [imitation_evaluator.py]
 │   │   │   │   └── imitation_summary.json                            # Tests of the fine-tuned models against the base and other models.
 │   │   │   └── tables/                                               # [imitation_evaluator.py]
@@ -136,11 +136,11 @@ mahjong-persona/
 │   │   │       └── imitation_stylometry_accuracy.csv                 # Stylometry accuracy of each method and game count.
 │   │   ├── reproduction/
 │   │   │   ├── figures/                                              # [evaluation_visualizer.py]
-│   │   │   │   ├── reproduction_cluster_agreement_plot.png           # Grouped bar chart of cluster agreement of each selection group.
-│   │   │   │   ├── reproduction_spread_ratio_plot.png                # Error bar plot of spread ratios of each metric.
-│   │   │   │   ├── reproduction_style_distance_plot.png              # Box plot of style space distances from personas to the base and fine-tuned agents with noise floors.
-│   │   │   │   ├── {base_opponent,league}_{full,lora}_reproduction_metric_scatter_plot.png  # Scatter plots of process metrics of personas and agents with noise ceilings.
-│   │   │   │   └── {base_opponent,league}_{full,lora}_reproduction_style_space_plot.png     # Scatter plot of personas and agents over GMM ellipses.
+│   │   │   │   ├── reproduction_cluster_agreement_plot.pdf           # Grouped bar chart of cluster agreement of each selection group.
+│   │   │   │   ├── reproduction_spread_ratio_plot.pdf                # Error bar plot of spread ratios of each metric.
+│   │   │   │   ├── reproduction_style_distance_plot.pdf              # Box plot of style space distances from personas to the base and fine-tuned agents with noise floors.
+│   │   │   │   ├── {base_opponent,league}_{full,lora}_reproduction_metric_scatter_plot.pdf  # Scatter plots of process metrics of personas and agents with noise ceilings.
+│   │   │   │   └── {base_opponent,league}_{full,lora}_reproduction_style_space_plot.pdf     # Scatter plot of personas and agents over GMM ellipses.
 │   │   │   ├── summaries/                                            # [reproduction_evaluator.py]
 │   │   │   │   └── reproduction_summary.json                         # Tests of the style space distance against the base agent and between the matches, common offsets, noise floors, opponent compositions, and population comparisons.
 │   │   │   └── tables/                                               # [reproduction_evaluator.py]
@@ -153,7 +153,7 @@ mahjong-persona/
 │   │   │       └── reproduction_style_distance.csv                   # Style space distances from each persona to the base population and agents.
 │   │   └── skill/
 │   │       ├── figures/                                              # [evaluation_visualizer.py]
-│   │       │   └── {base_opponent,league}_{full,lora}_skill_strength_scatter_plot.png  # Scatter plots of average ranks and final scores of personas and agents with noise ceilings.
+│   │       │   └── {base_opponent,league}_{full,lora}_skill_strength_scatter_plot.pdf  # Scatter plots of average ranks and final scores of personas and agents with noise ceilings.
 │   │       ├── summaries/                                            # [skill_evaluator.py]
 │   │       │   └── skill_summary.json                                # Mean strength of the personas, base agents, and fine-tuned agents.
 │   │       └── tables/                                               # [skill_evaluator.py]
@@ -165,15 +165,15 @@ mahjong-persona/
 │   │           └── skill_strength_stats.csv                          # Rank correlations, p-values, and split-half reliabilities of each strength metric in each match and method.
 │   └── model/
 │       ├── figures/                                                  # [model_visualizer.py]
-│       │   ├── base_training_accuracy_history_plot.png               # Line plot of train and valid accuracy over epochs.
-│       │   ├── base_training_action_accuracy_plot.png                # Heatmap of test accuracy of tile actions.
-│       │   ├── base_training_category_accuracy_plot.png              # Bar chart of test accuracy of each action category.
-│       │   ├── base_training_loss_history_plot.png                   # Line plot of train and valid loss over epochs.
-│       │   ├── finetune_training_accuracy_history_plot.png           # Line plots of valid accuracy changes of each persona over epochs.
-│       │   ├── finetune_training_accuracy_scatter_plot.png           # Scatter plot of base and fine-tuned test accuracy.
-│       │   ├── finetune_training_best_epoch_plot.png                 # Histogram of best epochs.
-│       │   ├── finetune_training_category_accuracy_plot.png          # Grouped bar chart of test accuracy of each action category.
-│       │   └── finetune_training_loss_history_plot.png               # Line plots of valid loss changes of each persona over epochs.
+│       │   ├── base_training_accuracy_history_plot.pdf               # Line plot of train and valid accuracy over epochs.
+│       │   ├── base_training_action_accuracy_plot.pdf                # Heatmap of test accuracy of tile actions.
+│       │   ├── base_training_category_accuracy_plot.pdf              # Bar chart of test accuracy of each action category.
+│       │   ├── base_training_loss_history_plot.pdf                   # Line plot of train and valid loss over epochs.
+│       │   ├── finetune_training_accuracy_history_plot.pdf           # Line plots of valid accuracy changes of each persona over epochs.
+│       │   ├── finetune_training_accuracy_scatter_plot.pdf           # Scatter plot of base and fine-tuned test accuracy.
+│       │   ├── finetune_training_best_epoch_plot.pdf                 # Histogram of best epochs.
+│       │   ├── finetune_training_category_accuracy_plot.pdf          # Grouped bar chart of test accuracy of each action category.
+│       │   └── finetune_training_loss_history_plot.pdf               # Line plots of valid loss changes of each persona over epochs.
 │       ├── summaries/                                                # [model_trainer.py]
 │       │   ├── base_training_summary.json                            # Settings, epochs, and valid and test metrics of the base model.
 │       │   └── finetune_{full,lora}_training_summary.json            # Settings and mean test metrics over personas.

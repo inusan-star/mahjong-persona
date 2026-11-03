@@ -2,15 +2,20 @@ import argparse
 import io
 import json
 import logging
+import os
 from pathlib import Path
 import pickle
+import tempfile
 from typing import Any, cast
 import xml.etree.ElementTree as ET
 
+import cairocffi
+from cairosvg.surface import PDFSurface
 from matplotlib.colors import TwoSlopeNorm
 from matplotlib.projections.polar import PolarAxes
 import matplotlib.pyplot as plt
 from mjx import Observation
+import mjx.visualizer
 from mjx.visualizer.svg import to_svg
 import numpy as np
 import pandas as pd
@@ -581,6 +586,31 @@ def _format_action(action_id: int) -> str:
     return label
 
 
+class _FixedDatePDFSurface(PDFSurface):
+    """PDF surface with a fixed creation date."""
+
+    def _create_surface(self, width: float, height: float) -> tuple:
+        surface, width, height = super()._create_surface(width, height)
+        surface.set_metadata(cairocffi.PDF_METADATA_CREATE_DATE, "1970-01-01T00:00:00Z")
+
+        return surface, width, height
+
+
+def _write_board_font_config() -> str:
+    """Write a font configuration for the boards."""
+    font_dir = Path(cast(str, mjx.visualizer.__file__)).parent
+    font_config = (
+        f"<fontconfig><include>/etc/fonts/fonts.conf</include><dir>{font_dir}</dir>"
+        '<match><test name="family"><string>serif</string></test>'
+        '<edit name="family" binding="strong"><string>Noto Serif CJK JP</string></edit></match></fontconfig>'
+    )
+
+    with tempfile.NamedTemporaryFile("w", suffix=".conf", delete=False) as file:
+        file.write(font_config)
+
+    return file.name
+
+
 def _place_svgs_side_by_side(left_svg: str, right_svg: str) -> str:
     """Place two SVG images side by side at the height of the left one."""
     namespace = "http://www.w3.org/2000/svg"
@@ -650,7 +680,7 @@ def _plot_case_decision_difference(persona_id: str) -> None:
     # Cast the board SVG because mjx annotates its return type as None.
     board_svg = cast(str, to_svg(Observation(json.dumps(decision["observation"])).to_proto()))
     plot_path = Path(str(config.CASE_DECISION_DIFFERENCE_PLOT_PATH).format(persona_id=persona_id))
-    plot_path.write_text(_place_svgs_side_by_side(board_svg, buffer.getvalue()), encoding="utf-8")
+    _FixedDatePDFSurface.convert(bytestring=_place_svgs_side_by_side(board_svg, buffer.getvalue()).encode("utf-8"), write_to=str(plot_path))
     logging.info("Successfully saved %s case decision difference plot to %s", persona_id, plot_path)
 
 
@@ -723,6 +753,9 @@ def run_case_visualizations() -> None:
 
     # Fix the SVG IDs for reproducible files.
     plt.rcParams["svg.hashsalt"] = str(config.RANDOM_SEED)
+
+    # Make the board fonts available to cairosvg.
+    os.environ["FONTCONFIG_FILE"] = _write_board_font_config()
 
     # Execute each visualization generation.
     summary = json.loads(config.CASE_SUMMARY_PATH.read_text(encoding="utf-8"))

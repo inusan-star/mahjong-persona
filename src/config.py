@@ -104,20 +104,20 @@ EXTERNAL_PLAYER_CLUSTER_STABILITY_PATH = RESULTS_ANALYSIS_TABLES_DIR / "external
 TARGET_PERSONAS_PATH = RESULTS_ANALYSIS_TABLES_DIR / "target_personas.csv"
 
 # Analysis Figures
-VOLUME_FILTERING_STATS_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "volume_filtering_stats_plot.png"
-PCA_VARIANCE_STATS_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "pca_variance_stats_plot.png"
-PCA_FACTOR_LOADINGS_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "pca_factor_loadings_plot.png"
-GMM_EVALUATION_STATS_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "gmm_evaluation_stats_plot.png"
-GMM_CLUSTERS_SCATTER_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "gmm_clusters_scatter_plot.png"
-GMM_CLUSTER_ORIGINAL_METRICS_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "gmm_cluster_original_metrics_plot.png"
-CLUSTER_STRENGTH_RANK_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "cluster_strength_rank_plot.png"
-CLUSTER_STRENGTH_SCORE_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "cluster_strength_score_plot.png"
-CLUSTER_MATCHUP_RANK_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "cluster_matchup_rank_plot.png"
-CLUSTER_MATCHUP_SCORE_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "cluster_matchup_score_plot.png"
-EXTERNAL_PLAYER_CLUSTER_ASSIGNMENTS_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "external_player_cluster_assignments_plot.png"
-EXTERNAL_PLAYER_PERIOD_CLUSTER_DISTRIBUTION_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "external_player_period_cluster_distribution_plot.png"
-EXTERNAL_PLAYER_CLUSTER_STABILITY_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "external_player_cluster_stability_plot.png"
-TARGET_PERSONAS_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "target_personas_plot.png"
+VOLUME_FILTERING_STATS_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "volume_filtering_stats_plot.pdf"
+PCA_VARIANCE_STATS_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "pca_variance_stats_plot.pdf"
+PCA_FACTOR_LOADINGS_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "pca_factor_loadings_plot.pdf"
+GMM_EVALUATION_STATS_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "gmm_evaluation_stats_plot.pdf"
+GMM_CLUSTERS_SCATTER_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "gmm_clusters_scatter_plot.pdf"
+GMM_CLUSTER_ORIGINAL_METRICS_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "gmm_cluster_original_metrics_plot.pdf"
+CLUSTER_STRENGTH_RANK_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "cluster_strength_rank_plot.pdf"
+CLUSTER_STRENGTH_SCORE_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "cluster_strength_score_plot.pdf"
+CLUSTER_MATCHUP_RANK_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "cluster_matchup_rank_plot.pdf"
+CLUSTER_MATCHUP_SCORE_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "cluster_matchup_score_plot.pdf"
+EXTERNAL_PLAYER_CLUSTER_ASSIGNMENTS_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "external_player_cluster_assignments_plot.pdf"
+EXTERNAL_PLAYER_PERIOD_CLUSTER_DISTRIBUTION_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "external_player_period_cluster_distribution_plot.pdf"
+EXTERNAL_PLAYER_CLUSTER_STABILITY_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "external_player_cluster_stability_plot.pdf"
+TARGET_PERSONAS_PLOT_PATH = RESULTS_ANALYSIS_FIGURES_DIR / "target_personas_plot.pdf"
 
 # Data Summaries
 BASE_DATASET_SUMMARY_PATH = RESULTS_DATA_SUMMARIES_DIR / "base_dataset_summary.json"
@@ -130,11 +130,11 @@ FINETUNE_DATASET_STATS_PATH = RESULTS_DATA_TABLES_DIR / "finetune_dataset_stats.
 FINETUNE_DATASET_CATEGORY_DISTRIBUTION_PATH = RESULTS_DATA_TABLES_DIR / "finetune_dataset_category_distribution.csv"
 
 # Data Figures
-BASE_DATASET_ACTION_DISTRIBUTION_PLOT_PATH = RESULTS_DATA_FIGURES_DIR / "base_dataset_action_distribution_plot.png"
-BASE_DATASET_CATEGORY_DISTRIBUTION_PLOT_PATH = RESULTS_DATA_FIGURES_DIR / "base_dataset_category_distribution_plot.png"
-FINETUNE_DATASET_CATEGORY_DISTRIBUTION_PLOT_PATH = RESULTS_DATA_FIGURES_DIR / "finetune_dataset_category_distribution_plot.png"
-FINETUNE_DATASET_SAMPLE_COUNT_PLOT_PATH = RESULTS_DATA_FIGURES_DIR / "finetune_dataset_sample_count_plot.png"
-FINETUNE_DATASET_DEVIATION_PLOT_PATH = RESULTS_DATA_FIGURES_DIR / "finetune_dataset_deviation_plot.png"
+BASE_DATASET_ACTION_DISTRIBUTION_PLOT_PATH = RESULTS_DATA_FIGURES_DIR / "base_dataset_action_distribution_plot.pdf"
+BASE_DATASET_CATEGORY_DISTRIBUTION_PLOT_PATH = RESULTS_DATA_FIGURES_DIR / "base_dataset_category_distribution_plot.pdf"
+FINETUNE_DATASET_CATEGORY_DISTRIBUTION_PLOT_PATH = RESULTS_DATA_FIGURES_DIR / "finetune_dataset_category_distribution_plot.pdf"
+FINETUNE_DATASET_SAMPLE_COUNT_PLOT_PATH = RESULTS_DATA_FIGURES_DIR / "finetune_dataset_sample_count_plot.pdf"
+FINETUNE_DATASET_DEVIATION_PLOT_PATH = RESULTS_DATA_FIGURES_DIR / "finetune_dataset_deviation_plot.pdf"
 
 # Model Summaries
 BASE_TRAINING_SUMMARY_PATH = RESULTS_MODEL_SUMMARIES_DIR / "base_training_summary.json"
@@ -149,15 +149,15 @@ FINETUNE_TRAINING_STATS_PATH = RESULTS_MODEL_TABLES_DIR / "finetune_{method}_tra
 FINETUNE_TRAINING_CATEGORY_ACCURACY_PATH = RESULTS_MODEL_TABLES_DIR / "finetune_{method}_training_category_accuracy.csv"
 
 # Model Figures
-BASE_TRAINING_LOSS_HISTORY_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "base_training_loss_history_plot.png"
-BASE_TRAINING_ACCURACY_HISTORY_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "base_training_accuracy_history_plot.png"
-BASE_TRAINING_ACTION_ACCURACY_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "base_training_action_accuracy_plot.png"
-BASE_TRAINING_CATEGORY_ACCURACY_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "base_training_category_accuracy_plot.png"
-FINETUNE_TRAINING_LOSS_HISTORY_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "finetune_training_loss_history_plot.png"
-FINETUNE_TRAINING_ACCURACY_HISTORY_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "finetune_training_accuracy_history_plot.png"
-FINETUNE_TRAINING_ACCURACY_SCATTER_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "finetune_training_accuracy_scatter_plot.png"
-FINETUNE_TRAINING_BEST_EPOCH_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "finetune_training_best_epoch_plot.png"
-FINETUNE_TRAINING_CATEGORY_ACCURACY_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "finetune_training_category_accuracy_plot.png"
+BASE_TRAINING_LOSS_HISTORY_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "base_training_loss_history_plot.pdf"
+BASE_TRAINING_ACCURACY_HISTORY_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "base_training_accuracy_history_plot.pdf"
+BASE_TRAINING_ACTION_ACCURACY_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "base_training_action_accuracy_plot.pdf"
+BASE_TRAINING_CATEGORY_ACCURACY_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "base_training_category_accuracy_plot.pdf"
+FINETUNE_TRAINING_LOSS_HISTORY_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "finetune_training_loss_history_plot.pdf"
+FINETUNE_TRAINING_ACCURACY_HISTORY_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "finetune_training_accuracy_history_plot.pdf"
+FINETUNE_TRAINING_ACCURACY_SCATTER_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "finetune_training_accuracy_scatter_plot.pdf"
+FINETUNE_TRAINING_BEST_EPOCH_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "finetune_training_best_epoch_plot.pdf"
+FINETUNE_TRAINING_CATEGORY_ACCURACY_PLOT_PATH = RESULTS_MODEL_FIGURES_DIR / "finetune_training_category_accuracy_plot.pdf"
 
 # Match Summaries
 MATCH_SUMMARY_PATH = RESULTS_MATCH_SUMMARIES_DIR / "{target}_match_summary.json"
@@ -174,9 +174,9 @@ IMITATION_STYLOMETRY_ACCURACY_PATH = RESULTS_IMITATION_TABLES_DIR / "imitation_s
 IMITATION_RANDOM_STYLOMETRY_ACCURACY_PATH = RESULTS_IMITATION_TABLES_DIR / "imitation_random_stylometry_accuracy.csv"
 
 # Imitation Figures
-IMITATION_CROSS_PERSONA_PERPLEXITY_PLOT_PATH = RESULTS_IMITATION_FIGURES_DIR / "{method}_imitation_cross_persona_perplexity_plot.png"
-IMITATION_MODEL_COMPARISON_PLOT_PATH = RESULTS_IMITATION_FIGURES_DIR / "imitation_model_comparison_plot.png"
-IMITATION_STYLOMETRY_ACCURACY_PLOT_PATH = RESULTS_IMITATION_FIGURES_DIR / "imitation_stylometry_accuracy_plot.png"
+IMITATION_CROSS_PERSONA_PERPLEXITY_PLOT_PATH = RESULTS_IMITATION_FIGURES_DIR / "{method}_imitation_cross_persona_perplexity_plot.pdf"
+IMITATION_MODEL_COMPARISON_PLOT_PATH = RESULTS_IMITATION_FIGURES_DIR / "imitation_model_comparison_plot.pdf"
+IMITATION_STYLOMETRY_ACCURACY_PLOT_PATH = RESULTS_IMITATION_FIGURES_DIR / "imitation_stylometry_accuracy_plot.pdf"
 
 # Reproduction Summaries
 REPRODUCTION_SUMMARY_PATH = RESULTS_REPRODUCTION_SUMMARIES_DIR / "reproduction_summary.json"
@@ -191,11 +191,11 @@ REPRODUCTION_ENVIRONMENT_SHIFT_PATH = RESULTS_REPRODUCTION_TABLES_DIR / "reprodu
 REPRODUCTION_CLUSTER_AGREEMENT_PATH = RESULTS_REPRODUCTION_TABLES_DIR / "reproduction_cluster_agreement.csv"
 
 # Reproduction Figures
-REPRODUCTION_METRIC_SCATTER_PLOT_PATH = RESULTS_REPRODUCTION_FIGURES_DIR / "{match}_{method}_reproduction_metric_scatter_plot.png"
-REPRODUCTION_STYLE_SPACE_PLOT_PATH = RESULTS_REPRODUCTION_FIGURES_DIR / "{match}_{method}_reproduction_style_space_plot.png"
-REPRODUCTION_SPREAD_RATIO_PLOT_PATH = RESULTS_REPRODUCTION_FIGURES_DIR / "reproduction_spread_ratio_plot.png"
-REPRODUCTION_STYLE_DISTANCE_PLOT_PATH = RESULTS_REPRODUCTION_FIGURES_DIR / "reproduction_style_distance_plot.png"
-REPRODUCTION_CLUSTER_AGREEMENT_PLOT_PATH = RESULTS_REPRODUCTION_FIGURES_DIR / "reproduction_cluster_agreement_plot.png"
+REPRODUCTION_METRIC_SCATTER_PLOT_PATH = RESULTS_REPRODUCTION_FIGURES_DIR / "{match}_{method}_reproduction_metric_scatter_plot.pdf"
+REPRODUCTION_STYLE_SPACE_PLOT_PATH = RESULTS_REPRODUCTION_FIGURES_DIR / "{match}_{method}_reproduction_style_space_plot.pdf"
+REPRODUCTION_SPREAD_RATIO_PLOT_PATH = RESULTS_REPRODUCTION_FIGURES_DIR / "reproduction_spread_ratio_plot.pdf"
+REPRODUCTION_STYLE_DISTANCE_PLOT_PATH = RESULTS_REPRODUCTION_FIGURES_DIR / "reproduction_style_distance_plot.pdf"
+REPRODUCTION_CLUSTER_AGREEMENT_PLOT_PATH = RESULTS_REPRODUCTION_FIGURES_DIR / "reproduction_cluster_agreement_plot.pdf"
 
 # Skill Summaries
 SKILL_SUMMARY_PATH = RESULTS_SKILL_SUMMARIES_DIR / "skill_summary.json"
@@ -209,7 +209,7 @@ SKILL_RANDOM_STRENGTH_STATS_PATH = RESULTS_SKILL_TABLES_DIR / "skill_random_stre
 SKILL_RANDOM_PARTIAL_STRENGTH_STATS_PATH = RESULTS_SKILL_TABLES_DIR / "skill_random_partial_strength_stats.csv"
 
 # Skill Figures
-SKILL_STRENGTH_SCATTER_PLOT_PATH = RESULTS_SKILL_FIGURES_DIR / "{match}_{method}_skill_strength_scatter_plot.png"
+SKILL_STRENGTH_SCATTER_PLOT_PATH = RESULTS_SKILL_FIGURES_DIR / "{match}_{method}_skill_strength_scatter_plot.pdf"
 
 # Case Summaries
 CASE_SUMMARY_PATH = RESULTS_CASE_SUMMARIES_DIR / "case_summary.json"
@@ -218,8 +218,8 @@ CASE_SUMMARY_PATH = RESULTS_CASE_SUMMARIES_DIR / "case_summary.json"
 CASE_DECISION_DIFFERENCE_PATH = RESULTS_CASE_TABLES_DIR / "case_decision_difference.csv"
 
 # Case Figures
-CASE_DECISION_DIFFERENCE_PLOT_PATH = RESULTS_CASE_FIGURES_DIR / "{persona_id}_case_decision_difference_plot.svg"
-CASE_STYLE_RADAR_PLOT_PATH = RESULTS_CASE_FIGURES_DIR / "{persona_id}_case_style_radar_plot.png"
+CASE_DECISION_DIFFERENCE_PLOT_PATH = RESULTS_CASE_FIGURES_DIR / "{persona_id}_case_decision_difference_plot.pdf"
+CASE_STYLE_RADAR_PLOT_PATH = RESULTS_CASE_FIGURES_DIR / "{persona_id}_case_style_radar_plot.pdf"
 
 # ==================================================
 # Execution Settings.

@@ -1,4 +1,5 @@
 import logging
+import os
 import warnings
 
 from cycler import cycler
@@ -28,6 +29,8 @@ def setup_logging() -> None:
 
 def setup_plot_style() -> None:
     """Set up plot style configuration."""
+    os.environ["SOURCE_DATE_EPOCH"] = "0"
+
     cmap = plt.get_cmap("tab10")
     colors = [cmap(i) for i in range(cmap.N)]
 

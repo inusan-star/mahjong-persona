@@ -9,6 +9,7 @@ dependencies:
   - make
   - pip
   - pip:
+    - cairosvg==2.8.2
     - duckdb==1.4.4
     - matplotlib==3.9.4
     - mjx==0.1.0
