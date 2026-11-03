@@ -73,7 +73,7 @@ def plot_volume_filtering_stats() -> None:
 
     # Configure axes.
     ax.set_xlabel("Round Threshold")
-    ax.set_ylabel("Player Count")
+    ax.set_ylabel("Number of Players")
 
     # Plot threshold line.
     ax.axvline(
@@ -171,8 +171,8 @@ def plot_pca_factor_loadings() -> None:
     ax.axvline(x=0, color="black", linewidth=1.5, linestyle="--", alpha=0.6)
 
     # Configure axes.
-    ax.set_xlabel("Loading (Eigenvector Coefficient)")
-    ax.set_ylabel("Process Metrics")
+    ax.set_xlabel("Loading")
+    ax.set_ylabel("Process Metric")
     ax.legend(title="Principal Component")
 
     # Save plot.
@@ -561,7 +561,7 @@ def plot_external_player_cluster_stability() -> None:
         bins=np.linspace(0, 1.0, 11).tolist(),
         alpha=0.7,
         edgecolor="black",
-        label="Player Count",
+        label="Number of Players",
     )
 
     # Plot mean line.
@@ -570,12 +570,12 @@ def plot_external_player_cluster_stability() -> None:
         x=mean_ratio,
         color="magenta",
         linestyle="--",
-        label="Mean Mode Cluster Ratio",
+        label="Average Mode Cluster Ratio",
     )
 
     # Configure axes.
     ax.set_xlabel("Mode Cluster Ratio")
-    ax.set_ylabel("Player Count")
+    ax.set_ylabel("Number of Players")
     ax.set_xlim(0, 1.0)
     ax.legend()
 
@@ -618,7 +618,7 @@ def plot_target_personas() -> None:
             s=15,
             color=color,
             alpha=0.15,
-            label=f"Cluster {int(cluster_id)} Population",
+            label=f"Cluster {int(cluster_id)} Players",
             zorder=2,
         )
 

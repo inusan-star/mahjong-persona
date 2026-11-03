@@ -37,7 +37,7 @@ def plot_base_dataset_action_distribution() -> None:
 
     # Plot heatmap.
     image = ax.imshow(tile_ratios, aspect="auto", cmap="viridis", norm=LogNorm())
-    fig.colorbar(image, ax=ax, label="Population Ratio")
+    fig.colorbar(image, ax=ax, label="Base Population Ratio")
 
     # Plot boundary lines between suits and honors.
     for boundary in [8.5, 17.5, 26.5]:
@@ -45,7 +45,7 @@ def plot_base_dataset_action_distribution() -> None:
 
     # Configure axes.
     ax.set_xlabel("Tile Type (Lowest Tile for Chi)")
-    ax.set_ylabel("Action Type")
+    ax.set_ylabel("Action Category")
     ax.set_xticks(np.arange(len(config.TILE_TYPE_NAMES)))
     ax.set_xticklabels(config.TILE_TYPE_NAMES)
     ax.set_yticks(np.arange(len(labels)))
@@ -72,8 +72,8 @@ def plot_base_dataset_category_distribution() -> None:
     positions = np.arange(len(df))
 
     # Plot grouped bars.
-    for i, split_name in enumerate(["population", "train", "valid", "test"]):
-        ax.bar(positions + (i - 1.5) * bar_width, df[f"{split_name}_ratio"], width=bar_width, label=split_name.title())
+    for i, (split_name, label) in enumerate(zip(["population", "train", "valid", "test"], ["Base Population", "Train", "Validation", "Test"])):
+        ax.bar(positions + (i - 1.5) * bar_width, df[f"{split_name}_ratio"], width=bar_width, label=label)
 
     # Configure axes.
     ax.set_xlabel("Action Category")
@@ -147,8 +147,8 @@ def plot_finetune_dataset_sample_count() -> None:
     ax.hist(df["train_sample_count"] / 1000, bins=15, alpha=0.7, edgecolor="black")
 
     # Configure axes.
-    ax.set_xlabel("Train Sample Count (Thousands)")
-    ax.set_ylabel("Persona Count")
+    ax.set_xlabel("Number of Training Samples (Thousands)")
+    ax.set_ylabel("Number of Personas")
 
     # Save plot.
     fig.savefig(config.FINETUNE_DATASET_SAMPLE_COUNT_PLOT_PATH)
@@ -170,7 +170,7 @@ def plot_finetune_dataset_deviation() -> None:
     # Plot box plot.
     ax.boxplot(
         [df[f"{comparison_name}_total_variation_distance"] for comparison_name in comparison_names],
-        tick_labels=["Sampled vs. All Games", "Valid vs. Train", "Test vs. Train"],
+        tick_labels=["Sampled vs. All Games", "Validation vs. Train", "Test vs. Train"],
         widths=0.5,
         patch_artist=True,
         boxprops={"facecolor": "C0", "alpha": 0.7},

@@ -149,11 +149,11 @@ def plot_imitation_stylometry_accuracy() -> None:
 
     # Plot chance line.
     chance_accuracy = summary["stylometry_chance_accuracy"]
-    ax.axhline(y=chance_accuracy, color="magenta", linestyle=":", label=f"Chance ({chance_accuracy:.0%})")
+    ax.axhline(y=chance_accuracy, color="magenta", linestyle=":", label=f"Chance Level ({chance_accuracy:.0%})")
 
     # Configure axes.
     ax.set_xlabel("Number of Games")
-    ax.set_ylabel("Accuracy")
+    ax.set_ylabel("Stylometry Accuracy")
     ax.set_xscale("log")
     ax.set_xticks(config.STYLOMETRY_GAME_COUNTS)
     ax.set_xticklabels([str(game_count) for game_count in config.STYLOMETRY_GAME_COUNTS])
@@ -403,7 +403,7 @@ def plot_reproduction_style_distance() -> None:
         )
 
     # Configure axes.
-    ax.set_ylabel("Distance to Persona")
+    ax.set_ylabel("Style Distance to Persona")
     ax.set_xticks([i * 3 + 0.5 for i in range(len(conditions))])
     ax.set_xticklabels([f"{config.MATCH_TARGETS_MAPPING[match]}\n{config.FINETUNE_METHODS_MAPPING[method]}" for match, method in conditions])
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.18), ncol=3)
@@ -642,13 +642,13 @@ def _plot_case_decision_difference(persona_id: str) -> None:
 
         else:
             cluster_id = summary["representatives"][model_persona_id]["cluster_id"]
-            color, label = cmap(cluster_id), f"Cluster {cluster_id} Representative"
+            color, label = cmap(cluster_id), f"Cluster {cluster_id} Representative Model"
 
         offsets = (i - (len(model_persona_ids) - 1) / 2) * bar_height
         ax.barh(positions + offsets, df_probabilities[model_persona_id], height=bar_height, color=color, label=label)
 
     # Configure axes.
-    ax.set_xlabel("Probability")
+    ax.set_xlabel("Action Probability")
     ax.set_xlim(0, 1)
     ax.set_yticks(positions)
     ax.invert_yaxis()
@@ -742,14 +742,19 @@ def run_case_visualizations() -> None:
     plt.rcParams["svg.hashsalt"] = str(config.RANDOM_SEED)
 
     # Make the board fonts available to cairosvg.
-    os.environ["FONTCONFIG_FILE"] = _write_board_font_config()
+    font_config_path = _write_board_font_config()
+    os.environ["FONTCONFIG_FILE"] = font_config_path
 
     # Execute each visualization generation.
-    summary = json.loads(config.CASE_SUMMARY_PATH.read_text(encoding="utf-8"))
+    try:
+        summary = json.loads(config.CASE_SUMMARY_PATH.read_text(encoding="utf-8"))
 
-    for persona_id in summary["representatives"]:
-        _plot_case_decision_difference(persona_id)
-        _plot_case_style_radar(persona_id)
+        for persona_id in summary["representatives"]:
+            _plot_case_decision_difference(persona_id)
+            _plot_case_style_radar(persona_id)
+
+    finally:
+        Path(font_config_path).unlink()
 
     logging.info("Successfully generated case visualizations.")
 

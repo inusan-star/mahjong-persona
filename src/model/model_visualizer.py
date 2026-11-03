@@ -37,7 +37,7 @@ def _plot_base_training_history(metric: str, title: str, plot_path: Path) -> Non
 
     # Plot lines.
     ax.plot(df["epoch"], df[f"train_{metric}"], marker="o", label="Train")
-    ax.plot(df["epoch"], df[f"valid_{metric}"], marker="s", label="Valid")
+    ax.plot(df["epoch"], df[f"valid_{metric}"], marker="s", label="Validation")
 
     # Plot best epoch line.
     ax.axvline(x=summary["best_epoch"], color="magenta", linestyle="--", label="Best Epoch")
@@ -94,7 +94,7 @@ def _plot_finetune_training_history(metric: str, title: str, plot_path: Path) ->
         ax.xaxis.set_major_locator(MaxNLocator(integer=True))
         ax.legend()
 
-    axes[0].set_ylabel(f"Valid {title} Change")
+    axes[0].set_ylabel(f"Validation {title} Change")
 
     # Configure layout.
     fig.tight_layout()
@@ -141,7 +141,7 @@ def plot_base_training_action_accuracy() -> None:
 
     # Configure axes.
     ax.set_xlabel("Tile Type (Lowest Tile for Chi)")
-    ax.set_ylabel("Action Type")
+    ax.set_ylabel("Action Category")
     ax.set_xticks(np.arange(len(config.TILE_TYPE_NAMES)))
     ax.set_xticklabels(config.TILE_TYPE_NAMES)
     ax.set_yticks(np.arange(len(labels)))
@@ -264,7 +264,7 @@ def plot_finetune_training_best_epoch() -> None:
 
     # Configure axes.
     ax.set_xlabel("Best Epoch")
-    ax.set_ylabel("Persona Count")
+    ax.set_ylabel("Number of Personas")
     ax.xaxis.set_major_locator(MaxNLocator(integer=True))
     ax.legend()
 
