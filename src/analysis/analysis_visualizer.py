@@ -310,9 +310,9 @@ def plot_gmm_cluster_original_metrics() -> None:
         label="Overall Average",
     )
 
-    for i, row in df_norm.iterrows():
-        values = row.tolist() + [row.iloc[0]]
-        cluster_id = int(str(df_centers.iloc[i]["cluster_id"]).rsplit("_", maxsplit=1)[-1])
+    for cluster_label, row in zip(df_centers["cluster_id"], df_norm.to_numpy()):
+        values = row.tolist() + [row[0]]
+        cluster_id = int(str(cluster_label).rsplit("_", maxsplit=1)[-1])
         color = colors[cluster_id % 10]
         ax.plot(angles, values, color=color, label=f"Cluster {cluster_id}")
 

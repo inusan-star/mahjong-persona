@@ -112,6 +112,13 @@ mahjong-persona/
 │   │   └── summaries/                                                # [match_runner.py]
 │   │       └── {base_opponent,league}_match_summary.json             # Game and agent counts, GPU, and time of each match.
 │   ├── evaluation/
+│   │   ├── case/
+│   │   │   ├── figures/                                              # [evaluation_visualizer.py]
+│   │   │   │   └── {persona_id}_case_decision_difference_plot.svg    # Board and action probabilities on the decision with the largest own-model margin.
+│   │   │   ├── summaries/                                            # [case_evaluator.py]
+│   │   │   │   └── case_summary.json                                 # Representatives and their selected decisions with observations.
+│   │   │   └── tables/                                               # [case_evaluator.py]
+│   │   │       └── case_decision_difference.csv                      # Action probabilities on the decision with the largest own-model margin.
 │   │   ├── imitation/
 │   │   │   ├── figures/                                              # [evaluation_visualizer.py]
 │   │   │   │   ├── imitation_model_comparison_plot.png               # Box plot of test perplexity of the base, other, and own models.
@@ -196,6 +203,7 @@ mahjong-persona/
 │   │   ├── db_initializer.py      # Initialize the DuckDB schema.
 │   │   └── db_query.py            # SQL queries shared by scripts.
 │   ├── evaluation/
+│   │   ├── case_evaluator.py         # Evaluate the cases of the representative personas.
 │   │   ├── evaluation_visualizer.py  # Generate evaluation visualizations.
 │   │   ├── imitation_evaluator.py    # Evaluate the action imitation.
 │   │   ├── reproduction_evaluator.py # Evaluate the play style reproduction.
@@ -452,7 +460,15 @@ Evaluate the average ranks and final scores of the agents in the matches against
 python src/evaluation/skill_evaluator.py
 ```
 
-### 4. Generate Evaluation Visualizations
+### 4. Evaluate Cases
+
+Select the decisions of the cases on the test splits of the representative personas.
+
+```bash
+python src/evaluation/case_evaluator.py --device cuda:0
+```
+
+### 5. Generate Evaluation Visualizations
 
 Generate visualization plots for each evaluation target.
 
@@ -460,4 +476,5 @@ Generate visualization plots for each evaluation target.
 python src/evaluation/evaluation_visualizer.py --target imitation
 python src/evaluation/evaluation_visualizer.py --target reproduction
 python src/evaluation/evaluation_visualizer.py --target skill
+python src/evaluation/evaluation_visualizer.py --target case
 ```

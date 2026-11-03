@@ -1,12 +1,16 @@
 import argparse
+import io
 import json
 import logging
 from pathlib import Path
 import pickle
-from typing import Any
+from typing import Any, cast
+import xml.etree.ElementTree as ET
 
 from matplotlib.colors import TwoSlopeNorm
 import matplotlib.pyplot as plt
+from mjx import Observation
+from mjx.visualizer.svg import to_svg
 import numpy as np
 import pandas as pd
 
@@ -560,10 +564,120 @@ def run_skill_visualizations() -> None:
     logging.info("Successfully generated skill visualizations.")
 
 
+def _format_action(action_id: int) -> str:
+    """Format an action ID as the action name with its tiles."""
+    category = next(name for name, (start, end) in config.ACTION_CATEGORY_RANGES.items() if start <= action_id < end)
+    label = category.replace("abortive_draw_", "").replace("_", " ").title()
+
+    # Append the tiles, where the second range has a red five.
+    for range_index, (start, end, tile_types) in enumerate(config.TILE_ACTION_RANGES.get(category, [])):
+        if start <= action_id < end:
+            tile_type = tile_types[action_id - start]
+            tile_count = 3 if category == "chi" else 1
+            label += " " + "-".join(config.TILE_TYPE_NAMES[tile_type + offset] for offset in range(tile_count))
+            label += " (Red)" if range_index == 1 else ""
+
+    return label
+
+
+def _place_svgs_side_by_side(left_svg: str, right_svg: str) -> str:
+    """Place two SVG images side by side at the height of the left one."""
+    namespace = "http://www.w3.org/2000/svg"
+    ET.register_namespace("", namespace)
+    ET.register_namespace("xlink", "http://www.w3.org/1999/xlink")
+    left, right = ET.fromstring(left_svg), ET.fromstring(right_svg)
+    left_width, height = float(left.attrib["width"]), float(left.attrib["height"])
+    _, _, view_width, view_height = map(float, right.attrib["viewBox"].split())
+    right_width = height * view_width / view_height
+    right.attrib.update({"x": str(left_width), "width": str(right_width), "height": str(height)})
+
+    root = ET.Element(f"{{{namespace}}}svg", {"version": "1.1", "width": str(left_width + right_width), "height": str(height)})
+    root.extend([left, right])
+
+    return ET.tostring(root, encoding="unicode")
+
+
+def _plot_case_decision_difference(persona_id: str) -> None:
+    """Plot the board and action probabilities of the selected decision of a representative."""
+    logging.info("Plotting %s case decision difference...", persona_id)
+
+    # Load summary and probabilities.
+    summary = json.loads(config.CASE_SUMMARY_PATH.read_text(encoding="utf-8"))
+    df = pd.read_csv(config.CASE_DECISION_DIFFERENCE_PATH)
+    decision = summary["decision_differences"][persona_id]
+    df_probabilities = df[df["persona_id"] == persona_id].pivot(index="action_id", columns="model_persona_id", values="probability")
+    model_persona_ids = list(summary["representatives"]) + ["base"]
+    positions = np.arange(len(df_probabilities))
+    bar_height = 0.8 / len(model_persona_ids)
+    cmap = plt.get_cmap("tab10")
+
+    # Initialize figure.
+    fig, ax = plt.subplots(figsize=(7, 8))
+
+    # Plot bars of the representative models and the base model.
+    for i, model_persona_id in enumerate(model_persona_ids):
+        if model_persona_id == "base":
+            color, label = "gray", "Base Model"
+
+        else:
+            cluster_id = summary["representatives"][model_persona_id]["cluster_id"]
+            color, label = cmap(cluster_id), f"Cluster {cluster_id} Representative"
+
+        offsets = (i - (len(model_persona_ids) - 1) / 2) * bar_height
+        ax.barh(positions + offsets, df_probabilities[model_persona_id], height=bar_height, color=color, label=label)
+
+    # Configure axes.
+    cluster_id = summary["representatives"][persona_id]["cluster_id"]
+    ax.set_title(f"Largest Own-model Margin: Cluster {cluster_id} Representative")
+    ax.set_xlabel("Probability")
+    ax.set_xlim(0, 1)
+    ax.set_yticks(positions)
+    ax.invert_yaxis()
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=2)
+
+    # Mark the actual action of the representative in bold.
+    is_actual = df_probabilities.index == decision["action_id"]
+    labels = [_format_action(action_id) for action_id in df_probabilities.index]
+    ax.set_yticklabels([f"{label} (Actual)" if actual else label for label, actual in zip(labels, is_actual)])
+    ax.get_yticklabels()[int(np.argmax(is_actual))].set_fontweight("bold")
+
+    # Save the board and the probabilities side by side.
+    buffer = io.StringIO()
+    fig.savefig(buffer, format="svg", metadata={"Date": None})
+    plt.close(fig)
+
+    # Cast the board SVG because mjx annotates its return type as None.
+    board_svg = cast(str, to_svg(Observation(json.dumps(decision["observation"])).to_proto()))
+    plot_path = Path(str(config.CASE_DECISION_DIFFERENCE_PLOT_PATH).format(persona_id=persona_id))
+    plot_path.write_text(_place_svgs_side_by_side(board_svg, buffer.getvalue()), encoding="utf-8")
+    logging.info("Successfully saved %s case decision difference plot to %s", persona_id, plot_path)
+
+
+def run_case_visualizations() -> None:
+    """Execute visualization generations of the cases."""
+    logging.info("Starting case visualizations generation...")
+
+    config.RESULTS_CASE_FIGURES_DIR.mkdir(parents=True, exist_ok=True)
+
+    # Set up a consistent plot style globally.
+    utils.setup_plot_style()
+
+    # Fix the SVG IDs for reproducible files.
+    plt.rcParams["svg.hashsalt"] = str(config.RANDOM_SEED)
+
+    # Execute each visualization generation.
+    summary = json.loads(config.CASE_SUMMARY_PATH.read_text(encoding="utf-8"))
+
+    for persona_id in summary["representatives"]:
+        _plot_case_decision_difference(persona_id)
+
+    logging.info("Successfully generated case visualizations.")
+
+
 if __name__ == "__main__":
     # Argument parser configuration.
     parser = argparse.ArgumentParser()
-    parser.add_argument("--target", type=str, required=True, choices=["imitation", "reproduction", "skill"])
+    parser.add_argument("--target", type=str, required=True, choices=["imitation", "reproduction", "skill", "case"])
     args = parser.parse_args()
 
     # Logging configuration initialization.
@@ -576,5 +690,8 @@ if __name__ == "__main__":
     elif args.target == "reproduction":
         run_reproduction_visualizations()
 
-    else:
+    elif args.target == "skill":
         run_skill_visualizations()
+
+    else:
+        run_case_visualizations()

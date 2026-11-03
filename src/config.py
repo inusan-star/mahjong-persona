@@ -75,6 +75,10 @@ RESULTS_SKILL_DIR = RESULTS_EVALUATION_DIR / "skill"
 RESULTS_SKILL_SUMMARIES_DIR = RESULTS_SKILL_DIR / "summaries"
 RESULTS_SKILL_TABLES_DIR = RESULTS_SKILL_DIR / "tables"
 RESULTS_SKILL_FIGURES_DIR = RESULTS_SKILL_DIR / "figures"
+RESULTS_CASE_DIR = RESULTS_EVALUATION_DIR / "case"
+RESULTS_CASE_SUMMARIES_DIR = RESULTS_CASE_DIR / "summaries"
+RESULTS_CASE_TABLES_DIR = RESULTS_CASE_DIR / "tables"
+RESULTS_CASE_FIGURES_DIR = RESULTS_CASE_DIR / "figures"
 
 # Analysis Summaries
 PROCESS_METRICS_SUMMARY_PATH = RESULTS_ANALYSIS_SUMMARIES_DIR / "process_metrics_summary.json"
@@ -206,6 +210,15 @@ SKILL_RANDOM_PARTIAL_STRENGTH_STATS_PATH = RESULTS_SKILL_TABLES_DIR / "skill_ran
 
 # Skill Figures
 SKILL_STRENGTH_SCATTER_PLOT_PATH = RESULTS_SKILL_FIGURES_DIR / "{match}_{method}_skill_strength_scatter_plot.png"
+
+# Case Summaries
+CASE_SUMMARY_PATH = RESULTS_CASE_SUMMARIES_DIR / "case_summary.json"
+
+# Case Tables
+CASE_DECISION_DIFFERENCE_PATH = RESULTS_CASE_TABLES_DIR / "case_decision_difference.csv"
+
+# Case Figures
+CASE_DECISION_DIFFERENCE_PLOT_PATH = RESULTS_CASE_FIGURES_DIR / "{persona_id}_case_decision_difference_plot.svg"
 
 # ==================================================
 # Execution Settings.
