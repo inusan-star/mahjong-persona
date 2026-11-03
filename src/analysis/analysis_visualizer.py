@@ -15,6 +15,22 @@ import src.config as config
 import src.utils as utils
 
 
+def normalize_process_metrics(df_metrics: pd.DataFrame, df_raw: pd.DataFrame) -> pd.DataFrame:
+    """Normalize process metrics so that the 1st and 99th percentiles of all players become 0.1 and 1.0."""
+    metrics = config.PROCESS_METRICS_COLS
+    q01, q99 = df_raw[metrics].quantile([0.01, 0.99]).values
+
+    return ((df_metrics[metrics] - q01) / (q99 - q01) * 0.9 + 0.1).fillna(0.5)
+
+
+def set_radar_range(ax: PolarAxes, values: np.ndarray) -> None:
+    """Set the radial range covering 0 to 1 and the values in multiples of 0.2 with grid circles every 0.2."""
+    lower = min(0.0, np.floor(np.round(values.min() / 0.2, 6)) * 0.2)
+    upper = max(1.0, np.ceil(np.round(values.max() / 0.2, 6)) * 0.2)
+    ax.set_ylim(lower, upper)
+    ax.set_yticks(np.round(np.arange(lower + 0.2, upper + 0.1, 0.2), 1))
+
+
 def draw_gmm_ellipse(center_coords: np.ndarray, covariance_matrix: np.ndarray, ax: Axes, **kwargs) -> None:
     """Draw a 95% confidence ellipse for a GMM cluster."""
     scale = np.sqrt(-2 * np.log(0.05))
@@ -271,13 +287,8 @@ def plot_gmm_cluster_original_metrics() -> None:
     metrics = config.PROCESS_METRICS_COLS
 
     # Normalize metrics.
-    q01, q99 = df_raw[metrics].quantile([0.01, 0.99]).values
-    df_norm = (df_centers[metrics] - q01) / (q99 - q01) * 0.9 + 0.1
-    df_norm = df_norm.clip(0.1, 1.0).fillna(0.5)
-
-    overall_mean = df_raw[metrics].mean()
-    overall_mean_norm = (overall_mean - q01) / (q99 - q01) * 0.9 + 0.1
-    overall_mean_norm = overall_mean_norm.clip(0.1, 1.0).fillna(0.5)
+    df_norm = normalize_process_metrics(df_centers, df_raw)
+    overall_mean_norm = normalize_process_metrics(pd.DataFrame([df_raw[metrics].mean()]), df_raw).iloc[0]
 
     # Setup radar geometry.
     num_metrics = len(metrics)
@@ -288,8 +299,7 @@ def plot_gmm_cluster_original_metrics() -> None:
     ax = cast(PolarAxes, ax)
     ax.set_theta_offset(np.pi / 2)
     ax.set_theta_direction(-1)
-    ax.set_ylim(0, 1.0)
-    ax.set_yticks([0.2, 0.4, 0.6, 0.8, 1.0])
+    set_radar_range(ax, np.append(df_norm.to_numpy(), overall_mean_norm.to_numpy()))
     ax.set_yticklabels([])
     ax.set_xticks(angles[:-1])
     ax.set_xticklabels([config.PROCESS_METRICS_MAPPING.get(metric, metric) for metric in metrics])
@@ -650,7 +660,7 @@ def plot_target_personas() -> None:
         )
 
     # Plot first scatter.
-    df_pure = df_targets[df_targets["selection_category"].str.startswith("pure_")].copy()
+    df_pure = df_targets.loc[df_targets["selection_category"].str.startswith("pure_")].copy()
     for cluster_id in sorted(df_pure["cluster_id"].unique()):
         pure_cluster_data = df_pure[df_pure["cluster_id"] == cluster_id]
         color = colors[int(cluster_id) % len(colors)]

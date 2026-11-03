@@ -114,7 +114,8 @@ mahjong-persona/
 │   ├── evaluation/
 │   │   ├── case/
 │   │   │   ├── figures/                                              # [evaluation_visualizer.py]
-│   │   │   │   └── {persona_id}_case_decision_difference_plot.svg    # Board and action probabilities on the decision with the largest own-model margin.
+│   │   │   │   ├── {persona_id}_case_decision_difference_plot.svg    # Board and action probabilities on the decision with the largest own-model margin.
+│   │   │   │   └── {persona_id}_case_style_radar_plot.png            # Radar chart of process metrics of each representative and the agents.
 │   │   │   ├── summaries/                                            # [case_evaluator.py]
 │   │   │   │   └── case_summary.json                                 # Representatives and their selected decisions with observations.
 │   │   │   └── tables/                                               # [case_evaluator.py]

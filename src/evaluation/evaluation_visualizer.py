@@ -8,13 +8,14 @@ from typing import Any, cast
 import xml.etree.ElementTree as ET
 
 from matplotlib.colors import TwoSlopeNorm
+from matplotlib.projections.polar import PolarAxes
 import matplotlib.pyplot as plt
 from mjx import Observation
 from mjx.visualizer.svg import to_svg
 import numpy as np
 import pandas as pd
 
-from src.analysis.analysis_visualizer import draw_gmm_ellipse
+from src.analysis.analysis_visualizer import draw_gmm_ellipse, normalize_process_metrics, set_radar_range
 import src.config as config
 import src.utils as utils
 
@@ -653,6 +654,64 @@ def _plot_case_decision_difference(persona_id: str) -> None:
     logging.info("Successfully saved %s case decision difference plot to %s", persona_id, plot_path)
 
 
+def _plot_case_style_radar(persona_id: str) -> None:
+    """Plot the process metrics of a representative, its fine-tuned agent, and the base agent."""
+    logging.info("Plotting %s case style radar...", persona_id)
+
+    # Load metrics of the primary match and method.
+    summary = json.loads(config.CASE_SUMMARY_PATH.read_text(encoding="utf-8"))
+    df_human = pd.read_csv(config.REPRODUCTION_HUMAN_METRICS_PATH).set_index("persona_id")
+    df_agents = pd.read_csv(config.REPRODUCTION_AGENT_METRICS_PATH)
+    df_condition = df_agents[(df_agents["match"] == "base_opponent") & (df_agents["method"] == next(iter(config.FINETUNE_METHODS_MAPPING)))]
+    df_condition = df_condition.set_index("persona_id")
+    metrics = config.PROCESS_METRICS_COLS
+    cluster_id = summary["representatives"][persona_id]["cluster_id"]
+    color = plt.get_cmap("tab10")(cluster_id)
+
+    # Normalize metrics of all representatives to share the radial range.
+    persona_ids = list(summary["representatives"])
+    df_norm = normalize_process_metrics(
+        pd.concat([df_human.loc[persona_ids], df_condition.loc[persona_ids + ["base"]]], keys=["human", "agent"]),
+        pd.read_parquet(config.PROCESS_METRICS_PATH),
+    )
+    lines = zip(
+        ["Persona", "Fine-tuned Agent", "Base Agent"],
+        df_norm.loc[[("human", persona_id), ("agent", persona_id), ("agent", "base")]].to_numpy(dtype=float),
+        [color, color, "magenta"],
+        ["-", "--", ":"],
+    )
+    angles = np.linspace(0, 2 * np.pi, len(metrics), endpoint=False).tolist() + [0]
+
+    # Initialize figure.
+    fig, ax = plt.subplots(figsize=(7, 7), subplot_kw=dict(polar=True))
+    ax = cast(PolarAxes, ax)
+
+    # Plot the persona, the fine-tuned agent, and the base agent.
+    for label, values, color, linestyle in lines:
+        ax.plot(angles, values.tolist() + [values[0]], color=color, linestyle=linestyle, label=label)
+
+    # Configure axes.
+    ax.set_theta_offset(np.pi / 2)
+    ax.set_theta_direction(-1)
+    set_radar_range(ax, df_norm.to_numpy())
+    ax.set_yticklabels([])
+    ax.set_xticks(angles[:-1])
+    ax.set_xticklabels([config.PROCESS_METRICS_MAPPING[metric] for metric in metrics])
+    ax.tick_params(axis="x", pad=8)
+    ax.set_title(f"Process Metrics: Cluster {cluster_id} Representative", y=1.1)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=3)
+
+    # Align the metric names outward from the circle.
+    for tick_label, angle in zip(ax.get_xticklabels(), angles[:-1]):
+        tick_label.set_horizontalalignment("center" if np.isclose(np.sin(angle), 0) else "left" if np.sin(angle) > 0 else "right")
+
+    # Save plot.
+    plot_path = Path(str(config.CASE_STYLE_RADAR_PLOT_PATH).format(persona_id=persona_id))
+    fig.savefig(plot_path)
+    logging.info("Successfully saved %s case style radar plot to %s", persona_id, plot_path)
+    plt.close(fig)
+
+
 def run_case_visualizations() -> None:
     """Execute visualization generations of the cases."""
     logging.info("Starting case visualizations generation...")
@@ -670,6 +729,7 @@ def run_case_visualizations() -> None:
 
     for persona_id in summary["representatives"]:
         _plot_case_decision_difference(persona_id)
+        _plot_case_style_radar(persona_id)
 
     logging.info("Successfully generated case visualizations.")
 

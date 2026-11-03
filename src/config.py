@@ -219,6 +219,7 @@ CASE_DECISION_DIFFERENCE_PATH = RESULTS_CASE_TABLES_DIR / "case_decision_differe
 
 # Case Figures
 CASE_DECISION_DIFFERENCE_PLOT_PATH = RESULTS_CASE_FIGURES_DIR / "{persona_id}_case_decision_difference_plot.svg"
+CASE_STYLE_RADAR_PLOT_PATH = RESULTS_CASE_FIGURES_DIR / "{persona_id}_case_style_radar_plot.png"
 
 # ==================================================
 # Execution Settings.
