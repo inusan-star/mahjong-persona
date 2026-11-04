@@ -9,16 +9,18 @@ dependencies:
   - make
   - pip
   - pip:
+    - cairocffi==1.7.1
     - cairosvg==2.8.2
+    - cycler==0.12.1
     - duckdb==1.4.4
     - matplotlib==3.9.4
     - mjx==0.1.0
+    - numpy==2.0.2
     - pandas==2.3.3
     - pyarrow==21.0.0
     - rich==14.1.0
     - scikit-learn==1.6.1
+    - scipy==1.13.1
     - torch==2.8.0
-    - torchinfo==1.8.0
     - tqdm==4.67.1
-    - wandb==0.18.0
     - -e .

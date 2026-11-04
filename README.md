@@ -17,12 +17,12 @@ mahjong-persona/
 │   │   ├── game_action_histograms.npz                  # [dataset_builder.py] Seat-wise action histograms and validity flags of all games.
 │   │   ├── gmm_model.pkl                               # [style_clusterer.py] Fitted GMM.
 │   │   ├── imitation_game_losses.parquet               # [imitation_evaluator.py] Test loss sums of each model, persona, and game.
-│   │   ├── pca_features.parquet                        # [pca_reducer.py] Principal component scores of valid players.
+│   │   ├── pca_features.parquet                        # [pca_reducer.py] Principal component scores of filtered players.
 │   │   ├── pca_model.pkl                               # [pca_reducer.py] Fitted PCA model.
-│   │   ├── process_metrics.parquet                     # [metrics_calculator.py] Process metrics of valid players.
+│   │   ├── process_metrics.parquet                     # [metrics_calculator.py] Process metrics of filtered players.
 │   │   └── scaler.pkl                                  # [pca_reducer.py] Fitted StandardScaler.
 │   ├── checkpoints/                                    # [model_trainer.py]
-│   │   ├── base.pt                                     # Base model weights with the lowest valid loss.
+│   │   ├── base.pt                                     # Base model weights with the lowest validation loss.
 │   │   ├── finetune_full/persona_{000..099}.pt         # Fully fine-tuned weights of each persona.
 │   │   └── finetune_lora/persona_{000..099}.pt         # LoRA weights of each persona.
 │   ├── dataset/
@@ -71,7 +71,7 @@ mahjong-persona/
 │   │   │   ├── pca_factor_loadings_plot.pdf                          # Bar chart of PCA loadings of process metrics.
 │   │   │   ├── pca_variance_stats_plot.pdf                           # Bar and line chart of explained variance ratios.
 │   │   │   ├── target_personas_plot.pdf                              # Scatter plot of the selected pure, hybrid, and random personas.
-│   │   │   └── volume_filtering_stats_plot.pdf                       # Line plot of player counts over round thresholds.
+│   │   │   └── volume_filtering_stats_plot.pdf                       # Line plot of the number of players over round thresholds.
 │   │   ├── summaries/
 │   │   │   ├── cluster_strength_significance_summary.json            # [strength_evaluator.py] ANOVA results, effect sizes, and confidence intervals of cluster strength.
 │   │   │   ├── clustering_features_summary.json                      # [style_clusterer.py] GMM selection results and criterion scores.
@@ -95,11 +95,11 @@ mahjong-persona/
 │   │       └── volume_filtering_stats.csv                            # [metrics_calculator.py] Player counts over round thresholds.
 │   ├── data/
 │   │   ├── figures/                                                  # [dataset_visualizer.py]
-│   │   │   ├── base_dataset_action_distribution_plot.pdf             # Heatmap of the population ratios of tile actions.
+│   │   │   ├── base_dataset_action_distribution_plot.pdf             # Heatmap of the base population ratios of tile actions.
 │   │   │   ├── base_dataset_category_distribution_plot.pdf           # Grouped bar chart of action category ratios of each split.
 │   │   │   ├── finetune_dataset_category_distribution_plot.pdf       # Box plot of action category ratios relative to the base population.
-│   │   │   ├── finetune_dataset_deviation_plot.pdf                   # Box plot of distribution deviations.
-│   │   │   └── finetune_dataset_sample_count_plot.pdf                # Histogram of train sample counts.
+│   │   │   ├── finetune_dataset_deviation_plot.pdf                   # Box plot of total variation distances.
+│   │   │   └── finetune_dataset_sample_count_plot.pdf                # Histogram of the number of training samples.
 │   │   ├── summaries/                                                # [dataset_builder.py]
 │   │   │   ├── base_dataset_summary.json                             # Game exclusion, split sizes, and distribution deviations.
 │   │   │   └── finetune_dataset_summary.json                         # Sample counts and distribution deviations over personas.
@@ -122,8 +122,8 @@ mahjong-persona/
 │   │   │       └── case_decision_difference.csv                      # Action probabilities on the decision with the largest own-model margin.
 │   │   ├── imitation/
 │   │   │   ├── figures/                                              # [evaluation_visualizer.py]
-│   │   │   │   ├── imitation_model_comparison_plot.pdf               # Box plot of test perplexity of the base, other, and own models.
-│   │   │   │   ├── imitation_stylometry_accuracy_plot.pdf            # Line plot of stylometry accuracy over game counts.
+│   │   │   │   ├── imitation_model_comparison_plot.pdf               # Box plot of test perplexity of the base, other persona, and own persona models.
+│   │   │   │   ├── imitation_stylometry_accuracy_plot.pdf            # Line plot of stylometry accuracy over the number of games.
 │   │   │   │   └── {full,lora}_imitation_cross_persona_perplexity_plot.pdf  # Heatmap of relative test perplexity of each model and persona.
 │   │   │   ├── summaries/                                            # [imitation_evaluator.py]
 │   │   │   │   └── imitation_summary.json                            # Tests of the fine-tuned models against the base and other models.
@@ -138,11 +138,11 @@ mahjong-persona/
 │   │   │   ├── figures/                                              # [evaluation_visualizer.py]
 │   │   │   │   ├── reproduction_cluster_agreement_plot.pdf           # Grouped bar chart of cluster agreement of each selection group.
 │   │   │   │   ├── reproduction_spread_ratio_plot.pdf                # Error bar plot of spread ratios of each metric.
-│   │   │   │   ├── reproduction_style_distance_plot.pdf              # Box plot of style space distances from personas to the base and fine-tuned agents with noise floors.
+│   │   │   │   ├── reproduction_style_distance_plot.pdf              # Box plot of style distances from personas to the base and fine-tuned agents with noise floors.
 │   │   │   │   ├── {base_opponent,league}_{full,lora}_reproduction_metric_scatter_plot.pdf  # Scatter plots of process metrics of personas and agents with noise ceilings.
 │   │   │   │   └── {base_opponent,league}_{full,lora}_reproduction_style_space_plot.pdf     # Scatter plot of personas and agents over GMM ellipses.
 │   │   │   ├── summaries/                                            # [reproduction_evaluator.py]
-│   │   │   │   └── reproduction_summary.json                         # Tests of the style space distance against the base agent and between the matches, common offsets, noise floors, opponent compositions, and population comparisons.
+│   │   │   │   └── reproduction_summary.json                         # Tests of the style distance against the base agent and between the matches, common offsets, noise floors, opponent compositions, and population comparisons.
 │   │   │   └── tables/                                               # [reproduction_evaluator.py]
 │   │   │       ├── reproduction_agent_metrics.csv                    # Process metrics and style positions of each agent in each match and method.
 │   │   │       ├── reproduction_cluster_agreement.csv                # Cluster agreement of each selection group in each match and method.
@@ -150,7 +150,7 @@ mahjong-persona/
 │   │   │       ├── reproduction_human_metrics.csv                    # Process metrics and style positions of each persona and the base population.
 │   │   │       ├── reproduction_metric_stats.csv                     # Rank correlations, p-values, spread ratios, and split-half reliabilities of each metric in each match and method.
 │   │   │       ├── reproduction_random_metric_stats.csv              # Rank correlations, p-values, spread ratios, and split-half reliabilities of each metric in each match and method on the random personas.
-│   │   │       └── reproduction_style_distance.csv                   # Style space distances from each persona to the base population and agents.
+│   │   │       └── reproduction_style_distance.csv                   # Style distances from each persona to the base population and agents.
 │   │   └── skill/
 │   │       ├── figures/                                              # [evaluation_visualizer.py]
 │   │       │   └── {base_opponent,league}_{full,lora}_skill_strength_scatter_plot.pdf  # Scatter plots of average ranks and final scores of personas and agents with noise ceilings.
@@ -165,24 +165,24 @@ mahjong-persona/
 │   │           └── skill_strength_stats.csv                          # Rank correlations, p-values, and split-half reliabilities of each strength metric in each match and method.
 │   └── model/
 │       ├── figures/                                                  # [model_visualizer.py]
-│       │   ├── base_training_accuracy_history_plot.pdf               # Line plot of train and valid accuracy over epochs.
+│       │   ├── base_training_accuracy_history_plot.pdf               # Line plot of train and validation accuracy over epochs.
 │       │   ├── base_training_action_accuracy_plot.pdf                # Heatmap of test accuracy of tile actions.
 │       │   ├── base_training_category_accuracy_plot.pdf              # Bar chart of test accuracy of each action category.
-│       │   ├── base_training_loss_history_plot.pdf                   # Line plot of train and valid loss over epochs.
-│       │   ├── finetune_training_accuracy_history_plot.pdf           # Line plots of valid accuracy changes of each persona over epochs.
+│       │   ├── base_training_loss_history_plot.pdf                   # Line plot of train and validation loss over epochs.
+│       │   ├── finetune_training_accuracy_history_plot.pdf           # Line plots of validation accuracy changes of each persona over epochs.
 │       │   ├── finetune_training_accuracy_scatter_plot.pdf           # Scatter plot of base and fine-tuned test accuracy.
 │       │   ├── finetune_training_best_epoch_plot.pdf                 # Histogram of best epochs.
 │       │   ├── finetune_training_category_accuracy_plot.pdf          # Grouped bar chart of test accuracy of each action category.
-│       │   └── finetune_training_loss_history_plot.pdf               # Line plots of valid loss changes of each persona over epochs.
+│       │   └── finetune_training_loss_history_plot.pdf               # Line plots of validation loss changes of each persona over epochs.
 │       ├── summaries/                                                # [model_trainer.py]
-│       │   ├── base_training_summary.json                            # Settings, epochs, and valid and test metrics of the base model.
+│       │   ├── base_training_summary.json                            # Settings, epochs, and validation and test metrics of the base model.
 │       │   └── finetune_{full,lora}_training_summary.json            # Settings and mean test metrics over personas.
 │       └── tables/                                                   # [model_trainer.py]
 │           ├── base_training_action_accuracy.csv                     # Test accuracy of each action.
 │           ├── base_training_category_accuracy.csv                   # Test accuracy of each action category.
-│           ├── base_training_history.csv                             # Train and valid metrics of each epoch.
+│           ├── base_training_history.csv                             # Train and validation metrics of each epoch.
 │           ├── finetune_{full,lora}_training_category_accuracy.csv   # Test accuracy of each persona and action category.
-│           ├── finetune_{full,lora}_training_history.csv             # Train and valid metrics of each persona and epoch.
+│           ├── finetune_{full,lora}_training_history.csv             # Train and validation metrics of each persona and epoch.
 │           └── finetune_{full,lora}_training_stats.csv               # Best epoch and metrics of each persona.
 ├── src/
 │   ├── analysis/
@@ -232,7 +232,7 @@ mahjong-persona/
 
 ### 1. Create and Activate Conda Environment
 
-Use the provided `environment.yml` to create and activate the environment. This will install Python 3.9, project dependencies, and all necessary tools.
+Create and activate the environment of Python 3.9 and the dependencies from `environment.yml`.
 
 ```bash
 conda env create -f environment.yml
@@ -241,7 +241,7 @@ conda activate mahjong-persona
 
 ### 2. Install mjx-convert
 
-Clone and install our custom fork of the [official mjx-convert](https://github.com/mjx-project/mjx-convert), which is required for log conversion.
+Install our custom fork of the [official mjx-convert](https://github.com/mjx-project/mjx-convert) for the log conversion.
 
 ```bash
 git clone -b mahjong --single-branch https://github.com/inusan-star/mjx-convert.git
@@ -255,7 +255,7 @@ cd ..
 
 ### 1. Place mjlog Files
 
-Download Tenhou `.mjlog` files and place them into the `data/mjlogs/` directory, organized by year. For project reproducibility, the `data/meta/` directory contains yearly ID lists (`mjlog_list_{YYYY}.txt`) that specify the `.mjlog` files used in this project.
+Place the Tenhou `.mjlog` files of each year in `data/mjlogs/`. The yearly ID lists of the files used are in `data/meta/`.
 
 ```bash
 mkdir -p data/mjlogs/{2016..2025}
@@ -264,7 +264,7 @@ mkdir -p data/mjlogs/{2016..2025}
 
 ### 2. Convert mjlog to JSON
 
-Convert the `.mjlog` files to JSON format using the `mjx-convert` tool. The output files will be generated in the `data/json_logs/` directory.
+Convert the `.mjlog` files to JSON logs in `data/json_logs/` with mjx-convert.
 
 ```bash
 python src/data/mjlog_converter.py
@@ -272,15 +272,15 @@ python src/data/mjlog_converter.py
 
 ### 3. Initialize Database Schema
 
-Initialize the DuckDB database. The output database file will be generated at `data/db/mahjong.duckdb`.
+Initialize the DuckDB schema in `data/db/mahjong.duckdb`.
 
 ```bash
 python src/db/db_initializer.py
 ```
 
-### 4. Data Ingestion into Database
+### 4. Ingest JSON Logs into Database
 
-Ingest the converted JSON files into DuckDB to populate the `games`, `game_results`, and `round_player_stats` tables.
+Ingest the JSON logs into the `games`, `game_results`, and `round_player_stats` tables.
 
 ```bash
 python src/db/data_ingestor.py
@@ -290,7 +290,7 @@ python src/db/data_ingestor.py
 
 ### 1. Calculate Process Metrics
 
-Calculate player process metrics from raw database statistics and perform minimum volume filtering.
+Calculate the process metrics of each player and filter the players by the round threshold.
 
 ```bash
 python src/analysis/metrics_calculator.py
@@ -298,15 +298,15 @@ python src/analysis/metrics_calculator.py
 
 ### 2. Reduce Dimensions via PCA
 
-Standardize the calculated process metrics and apply Principal Component Analysis (PCA) to project the multi-dimensional style features into a lower-dimensional space.
+Standardize the process metrics and project them into the principal components.
 
 ```bash
 python src/analysis/pca_reducer.py
 ```
 
-### 3. Probabilistic Style Clustering via GMM
+### 3. Cluster Play Styles via GMM
 
-Evaluate the optimal number of style clusters using BIC/AIC criteria and fit a Gaussian Mixture Model (GMM) to compute probabilistic soft assignments for each player.
+Select the number of components by BIC and AIC, and fit a GMM with soft responsibilities of each player.
 
 ```bash
 python src/analysis/style_clusterer.py
@@ -314,7 +314,7 @@ python src/analysis/style_clusterer.py
 
 ### 4. Evaluate Cluster Performance
 
-Evaluate the absolute gameplay strength, statistical significance, and inter-cluster matchup compatibility matrices for each style cluster.
+Evaluate the average rank and final score of each cluster and against each opponent cluster.
 
 ```bash
 python src/analysis/strength_evaluator.py
@@ -322,13 +322,13 @@ python src/analysis/strength_evaluator.py
 
 ### 5. Generate External Player Statistics Template
 
-Generate a CSV template for external player statistics. Populate this template with player statistics across arbitrary periods to project them into the learned style space and predict their persona classifications.
+Generate the CSV template of external player statistics, and fill it with the statistics of each player and period.
 
 ```bash
 python src/data/template_generator.py
 ```
 
-After generating the file, input your target external player statistics formatted as follows:
+The template is filled as follows:
 
 ```csv
 period,player_name,call_rate,riichi_rate,win_rate,deal_in_rate,avg_win_score,avg_deal_in_score
@@ -339,7 +339,7 @@ period,player_name,call_rate,riichi_rate,win_rate,deal_in_rate,avg_win_score,avg
 
 ### 6. Map External Player Statistics
 
-Map external player statistics into the learned space to predict cluster assignments, analyze macro distribution ratios across periods, and evaluate long-term style stability.
+Map the external players into the style space, and evaluate the cluster ratios of each period and the cluster stability of each player.
 
 ```bash
 python src/analysis/player_mapper.py
@@ -347,7 +347,7 @@ python src/analysis/player_mapper.py
 
 ### 7. Select Target Personas
 
-Select representative target players (pure, hybrid, and random archetypes) based on the topology of the Gaussian Mixture Model (GMM) responsibilities.
+Select the pure, hybrid, and random personas by the GMM responsibilities.
 
 ```bash
 python src/analysis/persona_selector.py
@@ -355,7 +355,7 @@ python src/analysis/persona_selector.py
 
 ### 8. Generate Analysis Visualizations
 
-Generate visualization plots for the play style analysis.
+Generate the figures of the play style analysis.
 
 ```bash
 python src/analysis/analysis_visualizer.py
@@ -365,7 +365,7 @@ python src/analysis/analysis_visualizer.py
 
 ### 1. Build Base Dataset
 
-Build the base dataset from all games without target personas, sampling strategic decisions to match the population action ratio.
+Build the base dataset from the games without the personas, sampling the decisions to match the base population action ratios.
 
 ```bash
 python src/data/dataset_builder.py --target base
@@ -373,7 +373,7 @@ python src/data/dataset_builder.py --target base
 
 ### 2. Build Fine-tuning Dataset
 
-Build a fine-tuning dataset for each target persona from all strategic decisions in randomly sampled games.
+Build the fine-tuning dataset of each persona from all decisions in randomly sampled games.
 
 ```bash
 python src/data/dataset_builder.py --target finetune
@@ -381,7 +381,7 @@ python src/data/dataset_builder.py --target finetune
 
 ### 3. Generate Dataset Visualizations
 
-Generate visualization plots for the base and fine-tuning datasets.
+Generate the figures of the base and fine-tuning datasets.
 
 ```bash
 python src/data/dataset_visualizer.py
@@ -391,7 +391,7 @@ python src/data/dataset_visualizer.py
 
 ### 1. Train Base Model
 
-Train the base model on the base dataset with early stopping on the valid loss.
+Train the base model with early stopping on the validation loss.
 
 ```bash
 python src/model/model_trainer.py --target base --device cuda:0
@@ -399,7 +399,7 @@ python src/model/model_trainer.py --target base --device cuda:0
 
 ### 2. Fine-tune Persona Models
 
-Fine-tune the base model for each target persona with full fine-tuning or LoRA.
+Fine-tune the base model for each persona with full fine-tuning or LoRA.
 
 ```bash
 python src/model/model_trainer.py --target finetune --method full --device cuda:0
@@ -408,7 +408,7 @@ python src/model/model_trainer.py --target finetune --method lora --device cuda:
 
 ### 3. Generate Model Visualizations
 
-Generate visualization plots for the base model and the fine-tuned models.
+Generate the figures of the base and fine-tuned models.
 
 ```bash
 python src/model/model_visualizer.py --target base
@@ -419,7 +419,7 @@ python src/model/model_visualizer.py --target finetune
 
 ### 1. Run Matches
 
-Run the base opponent match (each agent with three base agents) and the league match (random tables of agents of each method).
+Run the base-opponent match (each agent with three base agents) and the league match (random tables of the agents of each method).
 
 ```bash
 python src/match/match_runner.py --target base_opponent --device cuda:0
@@ -428,7 +428,7 @@ python src/match/match_runner.py --target league --device cuda:0
 
 ### 2. Ingest Match Logs into Database
 
-Ingest the measured seats of each match into `data/db/matches.duckdb` with the same schema as the real data.
+Ingest the measured seats of each match into `data/db/matches.duckdb` with the same schema as the Tenhou data.
 
 ```bash
 python src/match/match_ingestor.py --target base_opponent
@@ -439,7 +439,7 @@ python src/match/match_ingestor.py --target league
 
 ### 1. Evaluate Action Imitation
 
-Evaluate the base and fine-tuned models on the test splits of all personas.
+Evaluate the base and fine-tuned models on the test split of each persona.
 
 ```bash
 python src/evaluation/imitation_evaluator.py --device cuda:0
@@ -447,7 +447,7 @@ python src/evaluation/imitation_evaluator.py --device cuda:0
 
 ### 2. Evaluate Play Style Reproduction
 
-Evaluate the process metrics and style positions of the agents in the matches against the actual personas.
+Compare the process metrics and style positions of the agents in each match with the personas.
 
 ```bash
 python src/evaluation/reproduction_evaluator.py
@@ -455,7 +455,7 @@ python src/evaluation/reproduction_evaluator.py
 
 ### 3. Evaluate Strength Transfer
 
-Evaluate the average ranks and final scores of the agents in the matches against the actual personas.
+Compare the average ranks and final scores of the agents in each match with the personas.
 
 ```bash
 python src/evaluation/skill_evaluator.py
@@ -463,7 +463,7 @@ python src/evaluation/skill_evaluator.py
 
 ### 4. Evaluate Cases
 
-Select the decisions of the cases on the test splits of the representative personas.
+Select the decision of each representative persona on its test split.
 
 ```bash
 python src/evaluation/case_evaluator.py --device cuda:0
@@ -471,7 +471,7 @@ python src/evaluation/case_evaluator.py --device cuda:0
 
 ### 5. Generate Evaluation Visualizations
 
-Generate visualization plots for each evaluation target.
+Generate the figures of each evaluation.
 
 ```bash
 python src/evaluation/evaluation_visualizer.py --target imitation
