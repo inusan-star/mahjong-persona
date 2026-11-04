@@ -48,7 +48,7 @@ def _plot_imitation_cross_persona_perplexity(method: str) -> None:
     max_ratio = max(relative_matrix.max(), 1 / relative_matrix.min())
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(7, 6))
+    fig, ax = plt.subplots(figsize=(3.5, 3.0))
 
     # Plot heatmap.
     image = ax.imshow(relative_matrix, cmap="RdBu_r", norm=TwoSlopeNorm(vcenter=1.0, vmin=1 / max_ratio, vmax=max_ratio))
@@ -58,8 +58,8 @@ def _plot_imitation_cross_persona_perplexity(method: str) -> None:
     group_counts = df_stats["group"].value_counts().sort_index().to_numpy()
 
     for boundary in np.cumsum(group_counts)[:-1] - 0.5:
-        ax.axhline(y=boundary, color="black", linewidth=1)
-        ax.axvline(x=boundary, color="black", linewidth=1)
+        ax.axhline(y=boundary, color="black", linewidth=0.5)
+        ax.axvline(x=boundary, color="black", linewidth=0.5)
 
     # Configure axes.
     centers = np.cumsum(group_counts) - group_counts / 2 - 0.5
@@ -97,7 +97,7 @@ def plot_imitation_model_comparison() -> None:
     df_first = df[df["method"] == next(iter(config.FINETUNE_METHODS_MAPPING))]
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(8, 5))
+    fig, ax = plt.subplots(figsize=(3.5, 2.2))
     box_width = 0.3
     box_style: dict[str, Any] = {"patch_artist": True, "widths": box_width * 0.8, "medianprops": {"color": "black"}}
 
@@ -121,7 +121,7 @@ def plot_imitation_model_comparison() -> None:
     ax.set_xlabel("Model")
     ax.set_ylabel("Test Perplexity")
     ax.set_xticks([0, 1, 2])
-    ax.set_xticklabels(["Base Model", "Other Persona Models", "Own Persona Model"])
+    ax.set_xticklabels(["Base Model", "Other Persona\nModels", "Own Persona\nModel"])
     ax.legend()
 
     # Save plot.
@@ -139,17 +139,17 @@ def plot_imitation_stylometry_accuracy() -> None:
     summary = json.loads(config.IMITATION_SUMMARY_PATH.read_text(encoding="utf-8"))
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(8, 5))
+    fig, ax = plt.subplots(figsize=(3.5, 2.2))
 
     # Plot lines with confidence intervals.
     for (method, label), marker, linestyle in zip(config.FINETUNE_METHODS_MAPPING.items(), ["o", "s"], ["-", "--"]):
         df_method = df[df["method"] == method]
         errors = [df_method["accuracy"] - df_method["ci_lower"], df_method["ci_upper"] - df_method["accuracy"]]
-        ax.errorbar(df_method["game_count"], df_method["accuracy"], yerr=errors, marker=marker, linestyle=linestyle, capsize=4, label=label)
+        ax.errorbar(df_method["game_count"], df_method["accuracy"], yerr=errors, marker=marker, linestyle=linestyle, label=label)
 
     # Plot chance line.
     chance_accuracy = summary["stylometry_chance_accuracy"]
-    ax.axhline(y=chance_accuracy, color="magenta", linestyle=":", label=f"Chance Level ({chance_accuracy:.0%})")
+    ax.axhline(y=chance_accuracy, color="magenta", linestyle="--", label=f"Chance Level ({chance_accuracy:.0%})")
 
     # Configure axes.
     ax.set_xlabel("Number of Games")
@@ -200,17 +200,17 @@ def _plot_reproduction_metric_scatter(match: str, method: str) -> None:
     df_stats = df_stats[(df_stats["match"] == match) & (df_stats["method"] == method)].set_index("metric")
 
     # Initialize figure.
-    fig, axes = plt.subplots(2, 3, figsize=(15, 9.5))
+    fig, axes = plt.subplots(2, 3, figsize=(7.16, 4.53))
 
     for ax, (metric, label) in zip(axes.flat, config.PROCESS_METRICS_MAPPING.items()):
         # Plot scatter.
-        ax.scatter(df_human[metric], df_condition[metric], s=25, alpha=0.7)
+        ax.scatter(df_human[metric], df_condition[metric], alpha=0.7)
 
         # Plot identity line.
         lower = min(df_human[metric].min(), df_condition[metric].min())
         upper = max(df_human[metric].max(), df_condition[metric].max())
         margin = (upper - lower) * 0.05
-        ax.plot([lower - margin, upper + margin], [lower - margin, upper + margin], color="black", linestyle="--", linewidth=1.5)
+        ax.plot([lower - margin, upper + margin], [lower - margin, upper + margin], color="black", linestyle="--", linewidth=0.5)
 
         # Configure axes.
         ax.set_title(label)
@@ -219,11 +219,12 @@ def _plot_reproduction_metric_scatter(match: str, method: str) -> None:
         ax.set_xlim(lower - margin, upper + margin)
         ax.set_ylim(lower - margin, upper + margin)
         ax.text(
-            0.05,
             0.95,
+            0.05,
             rf"$\rho$ = {df_stats.loc[metric, 'spearman_correlation']:.2f}" + f"\nNoise Ceiling = {df_stats.loc[metric, 'noise_ceiling']:.2f}",
             transform=ax.transAxes,
-            va="top",
+            ha="right",
+            va="bottom",
         )
 
     # Save plot.
@@ -250,12 +251,12 @@ def _plot_reproduction_style_space(match: str, method: str) -> None:
         gmm = pickle.load(model_file)
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(9, 7.5))
+    fig, ax = plt.subplots(figsize=(3.5, 4.2))
     cmap = plt.get_cmap("tab10")
 
     # Plot zero axes.
-    ax.axhline(y=0, color="black", linestyle="--", linewidth=1.0, alpha=0.4, zorder=1)
-    ax.axvline(x=0, color="black", linestyle="--", linewidth=1.0, alpha=0.4, zorder=1)
+    ax.axhline(y=0, color="black", linestyle="--", linewidth=0.5, alpha=0.4, zorder=1)
+    ax.axvline(x=0, color="black", linestyle="--", linewidth=0.5, alpha=0.4, zorder=1)
 
     # Plot cluster ellipses.
     for cluster_id in range(gmm.n_components):
@@ -266,8 +267,8 @@ def _plot_reproduction_style_space(match: str, method: str) -> None:
             edgecolor=cmap(cluster_id),
             facecolor="none",
             linestyle="--",
+            linewidth=1,
             alpha=0.8,
-            linewidth=2,
             zorder=1,
         )
 
@@ -290,10 +291,9 @@ def _plot_reproduction_style_space(match: str, method: str) -> None:
         mask = ((groups == "pure") & (df_personas["cluster_id"] == cluster_id)).to_numpy()
         ax.scatter(
             *human_positions[mask].T,
-            s=50,
-            facecolors="none",
-            edgecolors=cmap(cluster_id),
-            linewidths=2,
+            color=cmap(cluster_id),
+            edgecolors="black",
+            linewidths=0.5,
             label=f"Selected Pure (Cluster {cluster_id})",
             zorder=3,
         )
@@ -302,7 +302,6 @@ def _plot_reproduction_style_space(match: str, method: str) -> None:
         mask = (groups == group).to_numpy()
         ax.scatter(
             *human_positions[mask].T,
-            s=50,
             color=cmap(gmm.n_components + i),
             marker=marker,
             edgecolors="black",
@@ -312,16 +311,25 @@ def _plot_reproduction_style_space(match: str, method: str) -> None:
         )
 
     # Plot agents.
-    ax.scatter(*agent_positions.T, s=12, color="black", label="Fine-tuned Agent", zorder=4)
+    ax.scatter(*agent_positions.T, s=4, color="black", label="Fine-tuned Agent", zorder=4)
 
     # Plot base population and base agent.
-    ax.scatter(*df_human.loc["population", ["pc_1", "pc_2"]], s=300, color="black", marker="*", label="Base Population", zorder=5)
-    ax.scatter(*df_condition.loc["base", ["pc_1", "pc_2"]], s=120, marker="D", facecolors="white", edgecolors="black", label="Base Agent", zorder=5)
+    ax.scatter(*df_human.loc["population", ["pc_1", "pc_2"]], s=64, color="black", marker="*", label="Base Population", zorder=5)
+    ax.scatter(
+        *df_condition.loc["base", ["pc_1", "pc_2"]],
+        s=36,
+        marker="D",
+        facecolors="white",
+        edgecolors="black",
+        linewidths=0.5,
+        label="Base Agent",
+        zorder=5,
+    )
 
     # Configure axes.
     ax.set_xlabel("Principal Component 1")
     ax.set_ylabel("Principal Component 2")
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=3, fontsize=11)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2)
 
     # Save plot.
     plot_path = Path(str(config.REPRODUCTION_STYLE_SPACE_PLOT_PATH).format(match=match, method=method))
@@ -341,7 +349,7 @@ def plot_reproduction_spread_ratio() -> None:
     conditions = [(match, method) for match in config.MATCH_TARGETS_MAPPING for method in config.FINETUNE_METHODS_MAPPING]
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(9, 7))
+    fig, ax = plt.subplots(figsize=(3.5, 3.6))
 
     # Plot ratios with confidence intervals.
     for i, ((match, method), marker) in enumerate(zip(conditions, ["o", "s", "^", "D"])):
@@ -353,19 +361,18 @@ def plot_reproduction_spread_ratio() -> None:
             positions,
             xerr=errors,
             fmt=marker,
-            capsize=4,
             label=f"{config.MATCH_TARGETS_MAPPING[match]}, {config.FINETUNE_METHODS_MAPPING[method]}",
         )
 
     # Plot equal spread line.
-    ax.axvline(x=1.0, color="black", linestyle="--", linewidth=1.5)
+    ax.axvline(x=1.0, color="black", linestyle="--", linewidth=0.5)
 
     # Configure axes.
     ax.set_xlabel("Spread Ratio (Agent SD / Persona SD)")
     ax.set_yticks(np.arange(len(metrics)))
     ax.set_yticklabels(labels)
     ax.invert_yaxis()
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=2)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=1)
 
     # Save plot.
     fig.savefig(config.REPRODUCTION_SPREAD_RATIO_PLOT_PATH)
@@ -383,7 +390,7 @@ def plot_reproduction_style_distance() -> None:
     conditions = [(match, method) for match in config.MATCH_TARGETS_MAPPING for method in config.FINETUNE_METHODS_MAPPING]
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(10, 5.5))
+    fig, ax = plt.subplots(figsize=(7.16, 3.94))
     box_style: dict[str, Any] = {"patch_artist": True, "widths": 0.7, "medianprops": {"color": "black"}}
 
     # Plot base and fine-tuned agent boxes.
@@ -398,7 +405,6 @@ def plot_reproduction_style_distance() -> None:
             i * 3 + 1.5,
             color="magenta",
             linestyle="--",
-            linewidth=1.5,
             label="Noise Floor" if i == 0 else "_nolegend_",
         )
 
@@ -424,7 +430,7 @@ def plot_reproduction_cluster_agreement() -> None:
     conditions = [(match, method) for match in config.MATCH_TARGETS_MAPPING for method in config.FINETUNE_METHODS_MAPPING]
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(10, 5.5))
+    fig, ax = plt.subplots(figsize=(7.16, 3.94))
     bar_width = 0.2
 
     # Plot agreement bars and base agent agreement.
@@ -437,17 +443,17 @@ def plot_reproduction_cluster_agreement() -> None:
             df_condition["agreement"],
             bar_width,
             yerr=errors,
-            capsize=4,
-            alpha=0.8,
+            alpha=0.7,
             label=f"{config.MATCH_TARGETS_MAPPING[match]}, {config.FINETUNE_METHODS_MAPPING[method]}",
         )
         ax.scatter(
             positions,
             df_condition["base_agreement"],
-            s=60,
+            s=36,
             marker="D",
             facecolors="white",
             edgecolors="black",
+            linewidths=0.5,
             label="Base Agent" if i == 0 else None,
             zorder=3,
         )
@@ -504,20 +510,20 @@ def _plot_skill_strength_scatter(match: str, method: str) -> None:
     df_stats = df_stats[(df_stats["match"] == match) & (df_stats["method"] == method)].set_index("metric")
 
     # Initialize figure.
-    fig, axes = plt.subplots(1, len(config.STRENGTH_METRICS_MAPPING), figsize=(10, 5))
+    fig, axes = plt.subplots(1, len(config.STRENGTH_METRICS_MAPPING), figsize=(7.16, 3.58))
 
     for ax, (metric, label) in zip(axes.flat, config.STRENGTH_METRICS_MAPPING.items()):
         base_value = df_condition.loc["base", metric]
 
         # Plot scatter.
-        ax.scatter(df_human[metric], df_persona_agents[metric], s=25, alpha=0.7)
+        ax.scatter(df_human[metric], df_persona_agents[metric], alpha=0.7)
 
         # Plot identity line and base agent line.
         lower = min(df_human[metric].min(), df_persona_agents[metric].min(), base_value)
         upper = max(df_human[metric].max(), df_persona_agents[metric].max(), base_value)
         margin = (upper - lower) * 0.05
-        ax.plot([lower - margin, upper + margin], [lower - margin, upper + margin], color="black", linestyle="--", linewidth=1.5)
-        ax.axhline(y=base_value, color="magenta", linestyle=":", linewidth=2, label="Base Agent")
+        ax.plot([lower - margin, upper + margin], [lower - margin, upper + margin], color="black", linestyle="--", linewidth=0.5)
+        ax.axhline(y=base_value, color="magenta", linestyle=":", label="Base Agent")
 
         # Configure axes.
         ax.set_title(label)
@@ -633,7 +639,7 @@ def _plot_case_decision_difference(persona_id: str) -> None:
     cmap = plt.get_cmap("tab10")
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(7, 8))
+    fig, ax = plt.subplots(figsize=(2.3, 4.5))
 
     # Plot bars of the representative models and the base model.
     for i, model_persona_id in enumerate(model_persona_ids):
@@ -645,14 +651,14 @@ def _plot_case_decision_difference(persona_id: str) -> None:
             color, label = cmap(cluster_id), f"Cluster {cluster_id} Representative Model"
 
         offsets = (i - (len(model_persona_ids) - 1) / 2) * bar_height
-        ax.barh(positions + offsets, df_probabilities[model_persona_id], height=bar_height, color=color, label=label)
+        ax.barh(positions + offsets, df_probabilities[model_persona_id], height=bar_height, color=color, alpha=0.7, label=label)
 
     # Configure axes.
     ax.set_xlabel("Action Probability")
     ax.set_xlim(0, 1)
     ax.set_yticks(positions)
     ax.invert_yaxis()
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=2)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=1)
 
     # Mark the actual action of the representative in bold.
     is_actual = df_probabilities.index == decision["action_id"]
@@ -665,8 +671,8 @@ def _plot_case_decision_difference(persona_id: str) -> None:
     fig.savefig(buffer, format="svg", metadata={"Date": None})
     plt.close(fig)
 
-    # Cast the board SVG because mjx annotates its return type as None.
-    board_svg = cast(str, to_svg(Observation(json.dumps(decision["observation"])).to_proto()))
+    # Cast the board SVG, and remove the variation selector that cairosvg draws as a box.
+    board_svg = cast(str, to_svg(Observation(json.dumps(decision["observation"])).to_proto())).replace("\ufe0e", "")
     plot_path = Path(str(config.CASE_DECISION_DIFFERENCE_PLOT_PATH).format(persona_id=persona_id))
     _FixedDatePDFSurface.convert(bytestring=_place_svgs_side_by_side(board_svg, buffer.getvalue()).encode("utf-8"), write_to=str(plot_path))
     logging.info("Successfully saved %s case decision difference plot to %s", persona_id, plot_path)
@@ -701,7 +707,7 @@ def _plot_case_style_radar(persona_id: str) -> None:
     angles = np.linspace(0, 2 * np.pi, len(metrics), endpoint=False).tolist() + [0]
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(7, 7), subplot_kw=dict(polar=True))
+    fig, ax = plt.subplots(figsize=(3.5, 3.5), subplot_kw=dict(polar=True))
     ax = cast(PolarAxes, ax)
 
     # Plot the persona, the fine-tuned agent, and the base agent.
@@ -714,8 +720,8 @@ def _plot_case_style_radar(persona_id: str) -> None:
     set_radar_range(ax, df_norm.to_numpy())
     ax.set_yticklabels([])
     ax.set_xticks(angles[:-1])
-    ax.set_xticklabels([config.PROCESS_METRICS_MAPPING[metric] for metric in metrics])
-    ax.tick_params(axis="x", pad=8)
+    ax.set_xticklabels([config.PROCESS_METRICS_MAPPING[metric].replace("Average ", "Average\n") for metric in metrics])
+    ax.tick_params(axis="x", pad=0)
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=3)
 
     # Align the metric names outward from the circle.

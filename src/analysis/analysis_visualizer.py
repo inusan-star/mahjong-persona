@@ -66,7 +66,7 @@ def plot_volume_filtering_stats() -> None:
     df = pd.read_csv(config.VOLUME_FILTERING_STATS_PATH)
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(8, 5))
+    fig, ax = plt.subplots(figsize=(3.5, 2.2))
 
     # Plot line.
     ax.plot(df["round_threshold"], df["player_count"], marker="o", linestyle="-")
@@ -100,7 +100,7 @@ def plot_pca_variance_stats() -> None:
     df = pd.read_csv(config.PCA_VARIANCE_STATS_PATH)
 
     # Initialize figure.
-    fig, ax1 = plt.subplots(figsize=(8, 5))
+    fig, ax1 = plt.subplots(figsize=(3.5, 3.2))
 
     # Plot bar.
     ax1.bar(
@@ -112,7 +112,7 @@ def plot_pca_variance_stats() -> None:
 
     # Configure left axes.
     ax1.set_xlabel("Principal Component")
-    ax1.set_ylabel("Individual Explained Variance Ratio")
+    ax1.set_ylabel("Individual Explained\nVariance Ratio")
     ax1.set_ylim(0, 1.0)
     ax1.set_yticks(np.linspace(0, 1.0, 6))
 
@@ -128,7 +128,7 @@ def plot_pca_variance_stats() -> None:
     )
 
     # Configure right axes.
-    ax2.set_ylabel("Cumulative Explained Variance Ratio")
+    ax2.set_ylabel("Cumulative Explained\nVariance Ratio")
     ax2.set_ylim(0, 1.0)
     ax2.set_yticks(np.linspace(0, 1.0, 6))
     ax2.spines["top"].set_visible(False)
@@ -144,7 +144,7 @@ def plot_pca_variance_stats() -> None:
     # Set legends.
     lines_1, labels_1 = ax1.get_legend_handles_labels()
     lines_2, labels_2 = ax2.get_legend_handles_labels()
-    ax1.legend(lines_1 + lines_2, labels_1 + labels_2, loc="center right")
+    ax1.legend(lines_1 + lines_2, labels_1 + labels_2, loc="upper center", bbox_to_anchor=(0.5, -0.25), ncol=1)
 
     # Save plot.
     fig.savefig(config.PCA_VARIANCE_STATS_PLOT_PATH)
@@ -162,18 +162,18 @@ def plot_pca_factor_loadings() -> None:
     df_t.index = [config.PROCESS_METRICS_MAPPING.get(str(label), str(label)) for label in df_t.index]
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(8, 5))
+    fig, ax = plt.subplots(figsize=(3.5, 2.8))
 
     # Plot horizontal bar.
-    df_t.plot(kind="barh", ax=ax, edgecolor="white")
+    df_t.plot(kind="barh", ax=ax, alpha=0.7, edgecolor="white")
 
     # Plot zero line.
-    ax.axvline(x=0, color="black", linewidth=1.5, linestyle="--", alpha=0.6)
+    ax.axvline(x=0, color="black", linewidth=0.5, linestyle="--", alpha=0.4)
 
     # Configure axes.
     ax.set_xlabel("Loading")
     ax.set_ylabel("Process Metric")
-    ax.legend(title="Principal Component")
+    ax.legend(title="Principal Component", loc="upper center", bbox_to_anchor=(0.5, -0.3), ncol=2)
 
     # Save plot.
     fig.savefig(config.PCA_FACTOR_LOADINGS_PLOT_PATH)
@@ -192,7 +192,7 @@ def plot_gmm_evaluation_stats() -> None:
     selected_component_count = summary["selected_component_count"]
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(8, 5))
+    fig, ax = plt.subplots(figsize=(3.5, 2.2))
 
     # Plot lines.
     ax.plot(df["component_count"], df["bic"], marker="o", linestyle="-", label="BIC")
@@ -228,7 +228,7 @@ def plot_gmm_clusters_scatter() -> None:
         gmm = pickle.load(f)
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(8, 6.5))
+    fig, ax = plt.subplots(figsize=(3.5, 3.3))
     cmap = plt.get_cmap("tab10")
     colors = [cmap(i) for i in range(cmap.N)]
 
@@ -240,7 +240,7 @@ def plot_gmm_clusters_scatter() -> None:
         ax.scatter(
             cluster_data["pc_1"],
             cluster_data["pc_2"],
-            s=20,
+            s=4,
             alpha=0.4,
             color=color,
             label=f"Cluster {cluster_id} (Weight {gmm.weights_[cluster_id]:.2f})",
@@ -253,18 +253,19 @@ def plot_gmm_clusters_scatter() -> None:
             ax=ax,
             edgecolor=color,
             facecolor="none",
-            alpha=0.9,
-            linewidth=3,
+            linestyle="--",
+            linewidth=1,
+            alpha=0.8,
             zorder=4,
         )
 
         # Plot center.
-        ax.scatter(gmm.means_[cluster_id][0], gmm.means_[cluster_id][1], s=200, color=color, marker="X", edgecolors="black", linewidths=1.5, zorder=5)
+        ax.scatter(gmm.means_[cluster_id][0], gmm.means_[cluster_id][1], s=36, color=color, marker="X", edgecolors="black", linewidths=0.5, zorder=5)
 
     # Configure axes.
     ax.set_xlabel("Principal Component 1")
     ax.set_ylabel("Principal Component 2")
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=2)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
 
     # Save plot.
     fig.savefig(config.GMM_CLUSTERS_SCATTER_PLOT_PATH)
@@ -290,15 +291,15 @@ def plot_gmm_cluster_original_metrics() -> None:
     angles = np.linspace(0, 2 * np.pi, num_metrics, endpoint=False).tolist() + [0]
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(7, 7), subplot_kw=dict(polar=True))
+    fig, ax = plt.subplots(figsize=(3.5, 3.5), subplot_kw=dict(polar=True))
     ax = cast(PolarAxes, ax)
     ax.set_theta_offset(np.pi / 2)
     ax.set_theta_direction(-1)
     set_radar_range(ax, np.append(df_norm.to_numpy(), overall_mean_norm.to_numpy()))
     ax.set_yticklabels([])
     ax.set_xticks(angles[:-1])
-    ax.set_xticklabels([config.PROCESS_METRICS_MAPPING.get(metric, metric) for metric in metrics])
-    ax.tick_params(axis="x", pad=8)
+    ax.set_xticklabels([config.PROCESS_METRICS_MAPPING.get(metric, metric).replace("Average ", "Average\n") for metric in metrics])
+    ax.tick_params(axis="x", pad=0)
 
     # Plot radar chart.
     cmap = plt.get_cmap("tab10")
@@ -311,7 +312,6 @@ def plot_gmm_cluster_original_metrics() -> None:
         overall_values,
         color="magenta",
         linestyle="--",
-        linewidth=3,
         label="Overall Average",
     )
 
@@ -323,6 +323,10 @@ def plot_gmm_cluster_original_metrics() -> None:
 
     # Configure axes.
     ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.1), ncol=3)
+
+    # Align the metric names outward from the circle.
+    for tick_label, angle in zip(ax.get_xticklabels(), angles[:-1]):
+        tick_label.set_horizontalalignment("center" if np.isclose(np.sin(angle), 0) else "left" if np.sin(angle) > 0 else "right")
 
     # Save plot.
     fig.savefig(config.GMM_CLUSTER_ORIGINAL_METRICS_PLOT_PATH)
@@ -343,7 +347,7 @@ def _plot_cluster_strength(column: str, metric: str, theoretical_average: float,
         summary = json.load(f)
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(8, 5))
+    fig, ax = plt.subplots(figsize=(3.5, 2.2))
     cmap = plt.get_cmap("tab10")
     labels = [f"Cluster {int(cid)}" for cid in df["cluster_id"]]
 
@@ -351,16 +355,16 @@ def _plot_cluster_strength(column: str, metric: str, theoretical_average: float,
     errors = [summary[metric]["confidence_intervals"][str(int(cid))] for cid in df["cluster_id"]]
 
     for i, (label, value, error) in enumerate(zip(labels, df[column], errors)):
-        ax.errorbar(label, value, yerr=error, fmt="o", color=cmap(i), markersize=10, capsize=8, elinewidth=2.5)
-        ax.annotate(value_format.format(value), xy=(i, value + error), xytext=(0, 5), textcoords="offset points", ha="center", va="bottom")
+        ax.errorbar(label, value, yerr=error, fmt="o", color=cmap(i))
+        ax.annotate(value_format.format(value), xy=(i, value + error), xytext=(0, 2), textcoords="offset points", ha="center", va="bottom")
 
     # Plot theoretical average line.
-    ax.axhline(y=theoretical_average, color="magenta", linestyle="--", linewidth=2, label="Theoretical Average")
+    ax.axhline(y=theoretical_average, color="magenta", linestyle="--", label="Theoretical Average")
 
     # Configure axes.
     ax.margins(x=0.15, y=0.2)
     ax.set_ylabel(title)
-    ax.legend()
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02))
 
     # Save plot.
     fig.savefig(plot_path)
@@ -384,7 +388,7 @@ def _plot_cluster_matchup(
     vmin, vmax = theoretical_average - deviation, theoretical_average + deviation
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(7, 5.5))
+    fig, ax = plt.subplots(figsize=(3.5, 2.75))
 
     # Plot heatmap.
     image = ax.imshow(pivot.values, cmap=cmap, vmin=vmin, vmax=vmax)
@@ -445,13 +449,13 @@ def plot_external_player_cluster_assignments() -> None:
         gmm = pickle.load(f)
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(8, 6.5))
+    fig, ax = plt.subplots(figsize=(3.5, 3.3))
     cmap = plt.get_cmap("tab10")
     colors = [cmap(i) for i in range(cmap.N)]
 
     # Plot zero axes.
-    ax.axhline(y=0, color="black", linestyle="--", linewidth=1.0, alpha=0.4, zorder=1)
-    ax.axvline(x=0, color="black", linestyle="--", linewidth=1.0, alpha=0.4, zorder=1)
+    ax.axhline(y=0, color="black", linestyle="--", linewidth=0.5, alpha=0.4, zorder=1)
+    ax.axvline(x=0, color="black", linestyle="--", linewidth=0.5, alpha=0.4, zorder=1)
 
     # Plot background.
     for cluster_id in range(gmm.n_components):
@@ -463,20 +467,19 @@ def plot_external_player_cluster_assignments() -> None:
             ax=ax,
             edgecolor=color,
             facecolor="none",
-            linestyle=":",
-            alpha=0.6,
-            linewidth=2,
+            linestyle="--",
+            linewidth=1,
+            alpha=0.8,
             zorder=2,
         )
         ax.scatter(
             gmm.means_[cluster_id][0],
             gmm.means_[cluster_id][1],
-            s=150,
+            s=36,
             color=color,
             marker="X",
             edgecolors="black",
-            linewidths=1.5,
-            alpha=0.6,
+            linewidths=0.5,
             zorder=3,
         )
 
@@ -488,11 +491,8 @@ def plot_external_player_cluster_assignments() -> None:
         ax.scatter(
             cluster_data["pc_1"],
             cluster_data["pc_2"],
-            s=40,
-            alpha=0.8,
+            alpha=0.7,
             color=color,
-            edgecolors="black",
-            linewidths=0.5,
             label=f"Cluster {cluster_id}",
             zorder=4,
         )
@@ -500,7 +500,7 @@ def plot_external_player_cluster_assignments() -> None:
     # Configure axes.
     ax.set_xlabel("Principal Component 1")
     ax.set_ylabel("Principal Component 2")
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=4)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.2), ncol=2)
 
     # Save plot.
     fig.savefig(config.EXTERNAL_PLAYER_CLUSTER_ASSIGNMENTS_PLOT_PATH)
@@ -521,12 +521,12 @@ def plot_external_player_period_cluster_distribution() -> None:
     pivot_df.columns = [f"Cluster {cluster_id}" for cluster_id in pivot_df.columns]
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(8, 5))
+    fig, ax = plt.subplots(figsize=(3.5, 2.2))
     cmap = plt.get_cmap("tab10")
     colors = [cmap(i) for i in range(pivot_df.shape[1])]
 
     # Plot stacked bar.
-    pivot_df.plot(kind="bar", stacked=True, ax=ax, color=colors, alpha=0.8, edgecolor="white")
+    pivot_df.plot(kind="bar", stacked=True, ax=ax, color=colors, alpha=0.7, edgecolor="white")
 
     # Configure axes.
     ax.set_xlabel("Period")
@@ -553,7 +553,7 @@ def plot_external_player_cluster_stability() -> None:
     df_multi = df[df["period_count"] >= 2]
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(8, 5))
+    fig, ax = plt.subplots(figsize=(3.5, 2.2))
 
     # Plot histogram.
     ax.hist(
@@ -600,13 +600,13 @@ def plot_target_personas() -> None:
         gmm = pickle.load(f)
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(9, 7.5))
+    fig, ax = plt.subplots(figsize=(3.5, 4.2))
     cmap = plt.get_cmap("tab10")
     colors = [cmap(i) for i in range(cmap.N)]
 
     # Plot zero axes.
-    ax.axhline(y=0, color="black", linestyle="--", linewidth=1.0, alpha=0.4, zorder=1)
-    ax.axvline(x=0, color="black", linestyle="--", linewidth=1.0, alpha=0.4, zorder=1)
+    ax.axhline(y=0, color="black", linestyle="--", linewidth=0.5, alpha=0.4, zorder=1)
+    ax.axvline(x=0, color="black", linestyle="--", linewidth=0.5, alpha=0.4, zorder=1)
 
     # Plot base scatter.
     for cluster_id in sorted(df_all["cluster_id"].unique()):
@@ -615,9 +615,9 @@ def plot_target_personas() -> None:
         ax.scatter(
             cluster_data["pc_1"],
             cluster_data["pc_2"],
-            s=15,
+            s=4,
             color=color,
-            alpha=0.15,
+            alpha=0.2,
             label=f"Cluster {int(cluster_id)} Players",
             zorder=2,
         )
@@ -633,18 +633,18 @@ def plot_target_personas() -> None:
             edgecolor=color,
             facecolor="none",
             linestyle="--",
+            linewidth=1,
             alpha=0.8,
-            linewidth=2,
             zorder=3,
         )
         ax.scatter(
             gmm.means_[cluster_id][0],
             gmm.means_[cluster_id][1],
-            s=120,
+            s=36,
             color=color,
             marker="X",
             edgecolors="black",
-            linewidths=1.5,
+            linewidths=0.5,
             zorder=6,
         )
 
@@ -656,11 +656,10 @@ def plot_target_personas() -> None:
         ax.scatter(
             pure_cluster_data["pc_1"],
             pure_cluster_data["pc_2"],
-            s=80,
-            facecolors="none",
-            edgecolors=color,
-            linewidths=2.5,
+            color=color,
             marker="o",
+            edgecolors="black",
+            linewidths=0.5,
             label=f"Selected Pure (Cluster {int(cluster_id)})",
             zorder=4,
         )
@@ -671,7 +670,6 @@ def plot_target_personas() -> None:
     ax.scatter(
         df_hybrid["pc_1"],
         df_hybrid["pc_2"],
-        s=100,
         color=hybrid_color,
         marker="^",
         edgecolors="black",
@@ -686,7 +684,6 @@ def plot_target_personas() -> None:
     ax.scatter(
         df_random["pc_1"],
         df_random["pc_2"],
-        s=90,
         color=random_color,
         marker="s",
         edgecolors="black",
@@ -698,7 +695,7 @@ def plot_target_personas() -> None:
     # Configure axes.
     ax.set_xlabel("Principal Component 1")
     ax.set_ylabel("Principal Component 2")
-    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.12), ncol=3, fontsize=11)
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.15), ncol=2)
 
     # Save plot.
     fig.savefig(config.TARGET_PERSONAS_PLOT_PATH)

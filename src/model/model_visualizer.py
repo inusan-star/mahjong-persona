@@ -33,7 +33,7 @@ def _plot_base_training_history(metric: str, title: str, plot_path: Path) -> Non
     df = df[df["epoch"] > 0]
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(8, 5))
+    fig, ax = plt.subplots(figsize=(3.5, 2.2))
 
     # Plot lines.
     ax.plot(df["epoch"], df[f"train_{metric}"], marker="o", label="Train")
@@ -64,7 +64,7 @@ def _plot_finetune_training_history(metric: str, title: str, plot_path: Path) ->
     }
 
     # Initialize figure with subplots.
-    fig, axes = plt.subplots(1, len(history_frames), figsize=(12, 4.5), sharey=True)
+    fig, axes = plt.subplots(1, len(history_frames), figsize=(7.16, 3.2), sharey=True)
 
     for i, (method, df) in enumerate(history_frames.items()):
         ax = axes[i]
@@ -72,7 +72,7 @@ def _plot_finetune_training_history(metric: str, title: str, plot_path: Path) ->
         for persona_index, (_, df_persona) in enumerate(df.groupby("persona_id")):
             # Plot changes from the base model.
             changes = df_persona[f"valid_{metric}"] - df_persona[f"valid_{metric}"].iloc[0]
-            ax.plot(df_persona["epoch"], changes, color=f"C{i}", linewidth=1, alpha=0.3, label="Persona" if persona_index == 0 else None)
+            ax.plot(df_persona["epoch"], changes, color=f"C{i}", linewidth=0.5, alpha=0.3, label="Persona" if persona_index == 0 else None)
 
             # Plot the best epoch.
             best_index = int(df_persona["valid_loss"].to_numpy().argmin())
@@ -80,7 +80,7 @@ def _plot_finetune_training_history(metric: str, title: str, plot_path: Path) ->
                 df_persona["epoch"].iloc[best_index],
                 changes.iloc[best_index],
                 color=f"C{i}",
-                s=15,
+                s=4,
                 zorder=3,
                 label="Best Epoch" if persona_index == 0 else None,
             )
@@ -92,7 +92,7 @@ def _plot_finetune_training_history(metric: str, title: str, plot_path: Path) ->
         ax.set_title(config.FINETUNE_METHODS_MAPPING[method])
         ax.set_xlabel("Epoch")
         ax.xaxis.set_major_locator(MaxNLocator(integer=True))
-        ax.legend()
+        ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.25), ncol=3)
 
     axes[0].set_ylabel(f"Validation {title} Change")
 
@@ -129,7 +129,7 @@ def plot_base_training_action_accuracy() -> None:
     labels = [action_type.title() for action_type in config.TILE_ACTION_RANGES]
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(14, 4))
+    fig, ax = plt.subplots(figsize=(7.16, 2.05))
 
     # Plot heatmap.
     image = ax.imshow(tile_accuracies, aspect="auto", cmap="viridis", norm=Normalize(vmin=0, vmax=1))
@@ -137,13 +137,13 @@ def plot_base_training_action_accuracy() -> None:
 
     # Plot boundary lines between suits and honors.
     for boundary in [8.5, 17.5, 26.5]:
-        ax.axvline(x=boundary, color="white", linewidth=2)
+        ax.axvline(x=boundary, color="white", linewidth=0.5)
 
     # Configure axes.
     ax.set_xlabel("Tile Type (Lowest Tile for Chi)")
     ax.set_ylabel("Action Category")
     ax.set_xticks(np.arange(len(config.TILE_TYPE_NAMES)))
-    ax.set_xticklabels(config.TILE_TYPE_NAMES)
+    ax.set_xticklabels(config.TILE_TYPE_NAMES, rotation=90)
     ax.set_yticks(np.arange(len(labels)))
     ax.set_yticklabels(labels)
     ax.grid(False)
@@ -164,12 +164,12 @@ def plot_base_training_category_accuracy() -> None:
     labels = [category.replace("abortive_draw_", "").replace("_", " ").title() for category in df["action_category"]]
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(10, 5))
+    fig, ax = plt.subplots(figsize=(7.16, 3.58))
     positions = np.arange(len(df))
 
     # Plot bars.
-    bars = ax.bar(positions, df["test_accuracy"], width=0.6)
-    ax.bar_label(bars, fmt="%.3f", fontsize=10)
+    bars = ax.bar(positions, df["test_accuracy"], width=0.6, alpha=0.7)
+    ax.bar_label(bars, fmt="%.3f")
 
     # Plot overall accuracy line.
     ax.axhline(y=summary["test_accuracy"], color="magenta", linestyle="--", label="Overall Accuracy")
@@ -209,7 +209,7 @@ def plot_finetune_training_accuracy_scatter() -> None:
     }
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(6.5, 6))
+    fig, ax = plt.subplots(figsize=(3.5, 3.25))
 
     # Plot scatter.
     for method, df in stats_frames.items():
@@ -217,14 +217,12 @@ def plot_finetune_training_accuracy_scatter() -> None:
             df["base_test_accuracy"],
             df["test_accuracy"],
             alpha=0.7,
-            edgecolors="black",
-            linewidths=0.5,
             label=config.FINETUNE_METHODS_MAPPING[method],
         )
 
     # Plot no change line.
     limits = (min(ax.get_xlim()[0], ax.get_ylim()[0]), max(ax.get_xlim()[1], ax.get_ylim()[1]))
-    ax.plot(limits, limits, color="black", linestyle="--", linewidth=1.5, label="No Change")
+    ax.plot(limits, limits, color="black", linestyle="--", linewidth=0.5, label="No Change")
 
     # Configure axes.
     ax.set_xlim(limits)
@@ -251,7 +249,7 @@ def plot_finetune_training_best_epoch() -> None:
     max_best_epoch = max(int(df["best_epoch"].max()) for df in stats_frames.values())
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(8, 5))
+    fig, ax = plt.subplots(figsize=(3.5, 2.6))
 
     # Plot histogram.
     ax.hist(
@@ -266,7 +264,7 @@ def plot_finetune_training_best_epoch() -> None:
     ax.set_xlabel("Best Epoch")
     ax.set_ylabel("Number of Personas")
     ax.xaxis.set_major_locator(MaxNLocator(integer=True))
-    ax.legend()
+    ax.legend(loc="upper center", bbox_to_anchor=(0.5, -0.3), ncol=2)
 
     # Save plot.
     fig.savefig(config.FINETUNE_TRAINING_BEST_EPOCH_PLOT_PATH)
@@ -294,13 +292,13 @@ def plot_finetune_training_category_accuracy() -> None:
         accuracies[config.FINETUNE_METHODS_MAPPING[method]] = _calculate_pooled_accuracy(df, "test_accuracy")
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(10, 5))
+    fig, ax = plt.subplots(figsize=(7.16, 3.58))
     bar_width = 0.25
     positions = np.arange(len(categories))
 
     # Plot grouped bars.
     for i, ((label, accuracy), color) in enumerate(zip(accuracies.items(), ["gray", "C0", "C1"])):
-        ax.bar(positions + (i - 1) * bar_width, accuracy.reindex(categories), width=bar_width, color=color, label=label)
+        ax.bar(positions + (i - 1) * bar_width, accuracy.reindex(categories), width=bar_width, color=color, alpha=0.7, label=label)
 
     # Configure axes.
     ax.set_xlabel("Action Category")
@@ -309,7 +307,7 @@ def plot_finetune_training_category_accuracy() -> None:
     ax.set_yticks(np.linspace(0, 1, 6))
     ax.set_xticks(positions)
     ax.set_xticklabels(labels, rotation=30, ha="right")
-    ax.legend(loc="upper center", ncol=3)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=3)
 
     # Save plot.
     fig.savefig(config.FINETUNE_TRAINING_CATEGORY_ACCURACY_PLOT_PATH)

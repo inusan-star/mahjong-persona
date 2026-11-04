@@ -33,7 +33,7 @@ def plot_base_dataset_action_distribution() -> None:
     labels = [action_type.title() for action_type in config.TILE_ACTION_RANGES]
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(14, 4))
+    fig, ax = plt.subplots(figsize=(7.16, 2.05))
 
     # Plot heatmap.
     image = ax.imshow(tile_ratios, aspect="auto", cmap="viridis", norm=LogNorm())
@@ -41,13 +41,13 @@ def plot_base_dataset_action_distribution() -> None:
 
     # Plot boundary lines between suits and honors.
     for boundary in [8.5, 17.5, 26.5]:
-        ax.axvline(x=boundary, color="white", linewidth=2)
+        ax.axvline(x=boundary, color="white", linewidth=0.5)
 
     # Configure axes.
     ax.set_xlabel("Tile Type (Lowest Tile for Chi)")
     ax.set_ylabel("Action Category")
     ax.set_xticks(np.arange(len(config.TILE_TYPE_NAMES)))
-    ax.set_xticklabels(config.TILE_TYPE_NAMES)
+    ax.set_xticklabels(config.TILE_TYPE_NAMES, rotation=90)
     ax.set_yticks(np.arange(len(labels)))
     ax.set_yticklabels(labels)
     ax.grid(False)
@@ -67,13 +67,13 @@ def plot_base_dataset_category_distribution() -> None:
     labels = [category.replace("abortive_draw_", "").replace("_", " ").title() for category in df["action_category"]]
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(10, 5))
+    fig, ax = plt.subplots(figsize=(7.16, 3.58))
     bar_width = 0.2
     positions = np.arange(len(df))
 
     # Plot grouped bars.
     for i, (split_name, label) in enumerate(zip(["population", "train", "valid", "test"], ["Base Population", "Train", "Validation", "Test"])):
-        ax.bar(positions + (i - 1.5) * bar_width, df[f"{split_name}_ratio"], width=bar_width, label=label)
+        ax.bar(positions + (i - 1.5) * bar_width, df[f"{split_name}_ratio"], width=bar_width, alpha=0.7, label=label)
 
     # Configure axes.
     ax.set_xlabel("Action Category")
@@ -81,7 +81,7 @@ def plot_base_dataset_category_distribution() -> None:
     ax.set_yscale("log")
     ax.set_xticks(positions)
     ax.set_xticklabels(labels, rotation=30, ha="right")
-    ax.legend(ncol=4)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.02), ncol=4)
 
     # Save plot.
     fig.savefig(config.BASE_DATASET_CATEGORY_DISTRIBUTION_PLOT_PATH)
@@ -101,7 +101,7 @@ def plot_finetune_dataset_category_distribution() -> None:
     persona_ratios = [df[df["action_category"] == category]["all_ratio"] / ratio for category, ratio in zip(categories, df_base["population_ratio"])]
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(10, 5))
+    fig, ax = plt.subplots(figsize=(7.16, 3.58))
     positions = np.arange(len(categories))
 
     # Plot box plot.
@@ -141,7 +141,7 @@ def plot_finetune_dataset_sample_count() -> None:
     df = pd.read_csv(config.FINETUNE_DATASET_STATS_PATH)
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(8, 5))
+    fig, ax = plt.subplots(figsize=(3.5, 2.2))
 
     # Plot histogram.
     ax.hist(df["train_sample_count"] / 1000, bins=15, alpha=0.7, edgecolor="black")
@@ -165,12 +165,12 @@ def plot_finetune_dataset_deviation() -> None:
     comparison_names = ["sampled_vs_all", "valid_vs_train", "test_vs_train"]
 
     # Initialize figure.
-    fig, ax = plt.subplots(figsize=(8, 5))
+    fig, ax = plt.subplots(figsize=(3.5, 2.4))
 
     # Plot box plot.
     ax.boxplot(
         [df[f"{comparison_name}_total_variation_distance"] for comparison_name in comparison_names],
-        tick_labels=["Sampled vs. All Games", "Validation vs. Train", "Test vs. Train"],
+        tick_labels=["Sampled vs.\nAll Games", "Validation vs.\nTrain", "Test vs.\nTrain"],
         widths=0.5,
         patch_artist=True,
         boxprops={"facecolor": "C0", "alpha": 0.7},
