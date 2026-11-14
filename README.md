@@ -51,9 +51,7 @@ mahjong-persona/
 │   │       └── schedule.parquet                        # Agents and seeds of each game.
 │   ├── meta/
 │   │   └── mjlog_list_{YYYY}.txt                       # Yearly ID lists of the .mjlog files used.
-│   ├── mjlogs/{YYYY}/                                  # Tenhou .mjlog files by year (placed manually).
-│   └── raw/
-│       └── player_stats.csv                            # [template_generator.py] Input template for external player statistics.
+│   └── mjlogs/{YYYY}/                                  # Tenhou .mjlog files by year (placed manually).
 ├── mjx-convert/  # Custom fork of mjx-convert (cloned during setup).
 ├── results/
 │   ├── analysis/
@@ -62,9 +60,6 @@ mahjong-persona/
 │   │   │   ├── cluster_matchup_score_plot.pdf                        # Heatmap of average final score against opponent clusters.
 │   │   │   ├── cluster_strength_rank_plot.pdf                        # Error bar plot of average rank of each cluster.
 │   │   │   ├── cluster_strength_score_plot.pdf                       # Error bar plot of average final score of each cluster.
-│   │   │   ├── external_player_cluster_assignments_plot.pdf          # Scatter plot of external players over Tenhou GMM ellipses.
-│   │   │   ├── external_player_cluster_stability_plot.pdf            # Histogram of mode cluster ratios of each player.
-│   │   │   ├── external_player_period_cluster_distribution_plot.pdf  # Stacked bar chart of cluster ratios of each period.
 │   │   │   ├── gmm_cluster_original_metrics_plot.pdf                 # Radar chart of normalized process metrics of each cluster.
 │   │   │   ├── gmm_clusters_scatter_plot.pdf                         # Scatter plot of GMM clusters in PCA space.
 │   │   │   ├── gmm_evaluation_stats_plot.pdf                         # Line plot of AIC and BIC over component counts.
@@ -75,16 +70,12 @@ mahjong-persona/
 │   │   ├── summaries/
 │   │   │   ├── cluster_strength_significance_summary.json            # [strength_evaluator.py] ANOVA results, effect sizes, and confidence intervals of cluster strength.
 │   │   │   ├── clustering_features_summary.json                      # [style_clusterer.py] GMM selection results and criterion scores.
-│   │   │   ├── external_player_mapping_summary.json                  # [player_mapper.py] Input overview and style stability statistics of external players.
 │   │   │   ├── pca_features_summary.json                             # [pca_reducer.py] PCA settings and explained variance.
 │   │   │   ├── process_metrics_summary.json                          # [metrics_calculator.py] Round threshold and player counts before and after filtering.
 │   │   │   └── target_personas_summary.json                          # [persona_selector.py] Counts of the selected pure, hybrid, and random personas.
 │   │   └── tables/
 │   │       ├── cluster_matchup_stats.csv                             # [strength_evaluator.py] Average rank and final score against each opponent cluster.
 │   │       ├── cluster_strength_stats.csv                            # [strength_evaluator.py] Average rank and final score of each cluster.
-│   │       ├── external_player_cluster_assignments.csv               # [player_mapper.py] Hard cluster IDs and soft responsibilities of each player and period.
-│   │       ├── external_player_cluster_stability.csv                 # [player_mapper.py] Cluster stability of each player over periods.
-│   │       ├── external_player_period_cluster_distribution.csv       # [player_mapper.py] Cluster ratios of each period.
 │   │       ├── gmm_cluster_centers.csv                               # [style_clusterer.py] Cluster centers in PCA space and mixing weights.
 │   │       ├── gmm_cluster_original_metrics.csv                      # [style_clusterer.py] Responsibility-weighted process metrics of each cluster.
 │   │       ├── gmm_evaluation_stats.csv                              # [style_clusterer.py] AIC and BIC over component counts.
@@ -190,7 +181,6 @@ mahjong-persona/
 │   │   ├── metrics_calculator.py  # Calculate process metrics.
 │   │   ├── pca_reducer.py         # Reduce dimensions via PCA.
 │   │   ├── persona_selector.py    # Select target personas.
-│   │   ├── player_mapper.py       # Map external player statistics.
 │   │   ├── strength_evaluator.py  # Evaluate cluster performance.
 │   │   └── style_clusterer.py     # Cluster play styles via GMM.
 │   ├── data/
@@ -198,7 +188,6 @@ mahjong-persona/
 │   │   ├── dataset_visualizer.py  # Generate dataset visualizations.
 │   │   ├── mjlog_converter.py     # Convert mjlog files to JSON with mjx-convert.
 │   │   ├── state_encoder.py       # Encode observations into 34 × 373 features.
-│   │   └── template_generator.py  # Generate the external player statistics template.
 │   ├── db/
 │   │   ├── data_ingestor.py       # Ingest JSON logs into DuckDB.
 │   │   ├── db_initializer.py      # Initialize the DuckDB schema.
@@ -320,32 +309,7 @@ Evaluate the average rank and final score of each cluster and against each oppon
 python src/analysis/strength_evaluator.py
 ```
 
-### 5. Generate External Player Statistics Template
-
-Generate the CSV template of external player statistics, and fill it with the statistics of each player and period.
-
-```bash
-python src/data/template_generator.py
-```
-
-The template is filled as follows:
-
-```csv
-period,player_name,call_rate,riichi_rate,win_rate,deal_in_rate,avg_win_score,avg_deal_in_score
-2024,Player_A,0.35,0.20,0.22,0.12,6500,5000
-2024,Player_B,0.15,0.25,0.18,0.10,7200,5500
-2025,Player_A,0.32,0.22,0.24,0.10,6800,4800
-```
-
-### 6. Map External Player Statistics
-
-Map the external players into the style space, and evaluate the cluster ratios of each period and the cluster stability of each player.
-
-```bash
-python src/analysis/player_mapper.py
-```
-
-### 7. Select Target Personas
+### 5. Select Target Personas
 
 Select the pure, hybrid, and random personas by the GMM responsibilities.
 
@@ -353,7 +317,7 @@ Select the pure, hybrid, and random personas by the GMM responsibilities.
 python src/analysis/persona_selector.py
 ```
 
-### 8. Generate Analysis Visualizations
+### 6. Generate Analysis Visualizations
 
 Generate the figures of the play style analysis.
 
