@@ -59,12 +59,8 @@ def run_conversion(years: list[int]) -> None:
         year_out_dir = config.JSON_LOG_DIR / year_str
         year_out_dir.mkdir(parents=True, exist_ok=True)
 
-        # Read the mjlog list for the current year.
-        mjlog_list_path = Path(str(config.MJLOG_LIST_PATH).format(year=year_str))
-        mjlog_ids = mjlog_list_path.read_text(encoding="utf-8").splitlines()
-
         # List target mjlog files for the current year.
-        mjlog_files = sorted([config.MJLOG_DIR / year_str / f"{mjlog_id}.mjlog" for mjlog_id in mjlog_ids])
+        mjlog_files = sorted((config.MJLOG_DIR / year_str).glob("*.mjlog"))
 
         if not mjlog_files:
             logging.info("No mjlog files found in %s.", config.MJLOG_DIR / year_str)

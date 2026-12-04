@@ -49,8 +49,6 @@ mahjong-persona/
 │   │   └── league/                                     # [match_runner.py --target league]
 │   │       ├── {full,lora}/*.jsonl.gz                  # Round states of each game, stored as gzip chunks.
 │   │       └── schedule.parquet                        # Agents and seeds of each game.
-│   ├── meta/
-│   │   └── mjlog_list_{YYYY}.txt                       # Yearly ID lists of the .mjlog files used.
 │   └── mjlogs/{YYYY}/                                  # Tenhou .mjlog files by year (placed manually).
 ├── mjx-convert/  # Custom fork of mjx-convert (cloned during setup).
 ├── results/
@@ -244,7 +242,7 @@ cd ..
 
 ### 1. Place mjlog Files
 
-Place the Tenhou `.mjlog` files of each year in `data/mjlogs/`. The yearly ID lists of the files used are in `data/meta/`.
+Download the `.mjlog` files of each year from [Tenhou](https://tenhou.net/sc/raw/) and place them in `data/mjlogs/`.
 
 ```bash
 mkdir -p data/mjlogs/{2016..2025}
