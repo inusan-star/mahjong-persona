@@ -196,21 +196,25 @@ def _plot_reproduction_metric_scatter(match: str, method: str) -> None:
     df_human = pd.read_csv(config.REPRODUCTION_HUMAN_METRICS_PATH).set_index("persona_id").drop("population")
     df_agents = pd.read_csv(config.REPRODUCTION_AGENT_METRICS_PATH)
     df_stats = pd.read_csv(config.REPRODUCTION_METRIC_STATS_PATH)
-    df_condition = df_agents[(df_agents["match"] == match) & (df_agents["method"] == method)].set_index("persona_id").loc[df_human.index]
+    df_all = df_agents[(df_agents["match"] == match) & (df_agents["method"] == method)].set_index("persona_id")
+    df_condition = df_all.loc[df_human.index]
     df_stats = df_stats[(df_stats["match"] == match) & (df_stats["method"] == method)].set_index("metric")
 
     # Initialize figure.
     fig, axes = plt.subplots(2, 3, figsize=(7.16, 4.53))
 
     for ax, (metric, label) in zip(axes.flat, config.PROCESS_METRICS_MAPPING.items()):
+        base_value = df_all.loc["base", metric]
+
         # Plot scatter.
         ax.scatter(df_human[metric], df_condition[metric], alpha=0.7)
 
-        # Plot identity line.
-        lower = min(df_human[metric].min(), df_condition[metric].min())
-        upper = max(df_human[metric].max(), df_condition[metric].max())
+        # Plot identity line and base agent line.
+        lower = min(df_human[metric].min(), df_condition[metric].min(), base_value)
+        upper = max(df_human[metric].max(), df_condition[metric].max(), base_value)
         margin = (upper - lower) * 0.05
         ax.plot([lower - margin, upper + margin], [lower - margin, upper + margin], color="black", linestyle="--", linewidth=0.5)
+        ax.axhline(y=base_value, color="magenta", linestyle=":", label="Base Agent")
 
         # Configure axes.
         ax.set_title(label)
@@ -221,11 +225,14 @@ def _plot_reproduction_metric_scatter(match: str, method: str) -> None:
         ax.text(
             0.95,
             0.05,
-            rf"$\rho$ = {df_stats.loc[metric, 'spearman_correlation']:.2f}" + f"\nNoise Ceiling = {df_stats.loc[metric, 'noise_ceiling']:.2f}",
+            rf"$\rho$ = {df_stats.loc[metric, 'spearman_correlation']:.3f}" + f"\nNoise Ceiling = {df_stats.loc[metric, 'noise_ceiling']:.3f}",
             transform=ax.transAxes,
             ha="right",
             va="bottom",
         )
+
+    handles, labels = axes.flat[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc="upper center", bbox_to_anchor=(0.5, 0.0))
 
     # Save plot.
     plot_path = Path(str(config.REPRODUCTION_METRIC_SCATTER_PLOT_PATH).format(match=match, method=method))
@@ -534,7 +541,7 @@ def _plot_skill_strength_scatter(match: str, method: str) -> None:
         ax.text(
             0.05,
             0.95,
-            rf"$\rho$ = {df_stats.loc[metric, 'spearman_correlation']:.2f}" + f"\nNoise Ceiling = {df_stats.loc[metric, 'noise_ceiling']:.2f}",
+            rf"$\rho$ = {df_stats.loc[metric, 'spearman_correlation']:.3f}" + f"\nNoise Ceiling = {df_stats.loc[metric, 'noise_ceiling']:.3f}",
             transform=ax.transAxes,
             va="top",
         )
